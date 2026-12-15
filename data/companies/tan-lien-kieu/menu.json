@@ -1,0 +1,46 @@
+{
+  "companyId": "tan-lien-kieu",
+  "items": [
+    {
+      "id": "tlk-toc",
+      "type": "toc",
+      "title": "Mục lục",
+      "slug": "muc-luc",
+      "order": 0
+    },
+    {
+      "id": "tlk-mua-hang",
+      "type": "group",
+      "title": "Phân hệ Mua hàng",
+      "slug": "mua-hang",
+      "order": 1,
+      "children": [
+        {
+          "id": "tlk-mh-tao-don-hang",
+          "type": "article",
+          "title": "Tạo đơn hàng",
+          "slug": "tao-don-hang",
+          "order": 0,
+          "articleId": "tlk-mh-tao-don-hang"
+        }
+      ]
+    },
+    {
+      "id": "tlk-ban-hang",
+      "type": "group",
+      "title": "Phân hệ Bán hàng",
+      "slug": "ban-hang",
+      "order": 2,
+      "children": [
+        {
+          "id": "tlk-bh-tao-don-hang",
+          "type": "article",
+          "title": "Tạo đơn hàng",
+          "slug": "tao-don-hang",
+          "order": 0,
+          "articleId": "tlk-bh-tao-don-hang"
+        }
+      ]
+    }
+  ]
+}

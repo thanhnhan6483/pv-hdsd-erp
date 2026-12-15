@@ -1,0 +1,24 @@
+{
+  "companies": [
+    {
+      "id": "minh-duc",
+      "slug": "7fk9xp2mq8vn5al3wr6zt1by4cd9hj2s",
+      "name": "CÔNG TY MINH ĐỨC",
+      "description": "Tài liệu hướng dẫn sử dụng phần mềm ERP cho Công ty Minh Đức.",
+      "status": "active",
+      "order": 1,
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-12-15T02:23:16.884Z"
+    },
+    {
+      "id": "tan-lien-kieu",
+      "slug": "tan-lien-kieu",
+      "name": "Công ty Tân Liên Kiều",
+      "description": "Tài liệu hướng dẫn sử dụng phần mềm ERP cho Công ty Tân Liên Kiều.",
+      "status": "active",
+      "order": 2,
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    }
+  ]
+}

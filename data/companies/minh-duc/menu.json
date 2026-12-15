@@ -1,0 +1,155 @@
+{
+  "companyId": "minh-duc",
+  "items": [
+    {
+      "id": "md-toc",
+      "type": "toc",
+      "title": "Mục lục",
+      "slug": "muc-luc",
+      "order": 0
+    },
+    {
+      "id": "md-mua-hang",
+      "type": "group",
+      "title": "Phân hệ Mua hàng",
+      "slug": "mua-hang",
+      "order": 1,
+      "children": [
+        {
+          "id": "md-mh-tao-hoa-don",
+          "type": "article",
+          "title": "Tạo hóa đơn",
+          "slug": "tao-hoa-don",
+          "order": 0,
+          "articleId": "md-mh-tao-hoa-don",
+          "hidden": false
+        },
+        {
+          "id": "md-mh-tao-don-hang",
+          "type": "article",
+          "title": "Tạo đơn hàng",
+          "slug": "tao-don-hang",
+          "order": 1,
+          "articleId": "md-mh-tao-don-hang"
+        },
+        {
+          "id": "mn_okwp5ys42dfk",
+          "type": "article",
+          "title": "HƯỚNG DẪN TẠO ĐƠN HÀNG TRÊN HỆ THỐNG ODOO",
+          "slug": "bbbb",
+          "order": 2,
+          "articleId": "art_f1ynb9ln2dfe",
+          "hidden": false
+        }
+      ]
+    },
+    {
+      "id": "md-san-xuat",
+      "type": "group",
+      "title": "Phân hệ Sản xuất",
+      "slug": "san-xuat",
+      "order": 2,
+      "children": [
+        {
+          "id": "md-sx-ds-lenh",
+          "type": "article",
+          "title": "Danh sách lệnh sản xuất",
+          "slug": "danh-sach-lenh-san-xuat",
+          "order": 0,
+          "articleId": "md-sx-ds-lenh",
+          "hidden": false
+        },
+        {
+          "id": "md-sx-lenh-lo",
+          "type": "article",
+          "title": "Lập lệnh theo Lô",
+          "slug": "lap-lenh-theo-lo",
+          "order": 1,
+          "articleId": "md-sx-lenh-lo"
+        },
+        {
+          "id": "md-sx-lenh-lo-nl",
+          "type": "article",
+          "title": "Lập lệnh theo Lô Nguyên liệu",
+          "slug": "lap-lenh-theo-lo-nguyen-lieu",
+          "order": 2,
+          "articleId": "md-sx-lenh-lo-nl"
+        },
+        {
+          "id": "md-sx-nhap-tg",
+          "type": "article",
+          "title": "Nhập thời gian sản xuất theo ngày",
+          "slug": "nhap-thoi-gian-san-xuat-theo-ngay",
+          "order": 3,
+          "articleId": "md-sx-nhap-tg"
+        },
+        {
+          "id": "md-sx-bao-cao",
+          "type": "article",
+          "title": "Báo cáo lệnh sản xuất",
+          "slug": "bao-cao-lenh-san-xuat",
+          "order": 4,
+          "articleId": "md-sx-bao-cao"
+        }
+      ]
+    },
+    {
+      "id": "md-ton-kho",
+      "type": "group",
+      "title": "Tồn kho",
+      "slug": "ton-kho",
+      "order": 3,
+      "children": [
+        {
+          "id": "md-tk-xuat-btp",
+          "type": "article",
+          "title": "Đề nghị xuất kho BTP",
+          "slug": "de-nghi-xuat-kho-btp",
+          "order": 0,
+          "articleId": "md-tk-xuat-btp"
+        },
+        {
+          "id": "md-tk-xuat-tn",
+          "type": "article",
+          "title": "Đề nghị xuất TN, Tặng KH",
+          "slug": "de-nghi-xuat-tn-tang-kh",
+          "order": 1,
+          "articleId": "md-tk-xuat-tn"
+        }
+      ]
+    },
+    {
+      "id": "md-ban-hang",
+      "type": "group",
+      "title": "Phân hệ Bán hàng",
+      "slug": "ban-hang",
+      "order": 4,
+      "children": [
+        {
+          "id": "md-bh-tao-don-hang",
+          "type": "article",
+          "title": "Tạo đơn hàng",
+          "slug": "tao-don-hang",
+          "order": 0,
+          "articleId": "md-bh-tao-don-hang"
+        },
+        {
+          "id": "md-bh-tao-hoa-don",
+          "type": "article",
+          "title": "Tạo hóa đơn",
+          "slug": "tao-hoa-don",
+          "order": 1,
+          "articleId": "md-bh-tao-hoa-don"
+        }
+      ]
+    },
+    {
+      "id": "md-khac",
+      "type": "group",
+      "title": "Khác",
+      "slug": "khac",
+      "order": 5,
+      "children": []
+    }
+  ]
+}

@@ -1,0 +1,248 @@
+{
+  "articles": [
+    {
+      "id": "tlk-bh-tao-don-hang",
+      "companyId": "tan-lien-kieu",
+      "menuId": "tlk-ban-hang",
+      "title": "Tạo đơn hàng",
+      "slug": "tao-don-hang",
+      "description": "Hướng dẫn tạo đơn hàng bán hàng.",
+      "status": "draft",
+      "order": 1,
+      "images": [],
+      "createdAt": "2026-03-01T08:00:00.000Z",
+      "updatedAt": "2026-03-01T08:00:00.000Z",
+      "content": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "Nội dung đang được cập nhật."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "tlk-mh-tao-don-hang",
+      "companyId": "tan-lien-kieu",
+      "menuId": "tlk-mua-hang",
+      "title": "Tạo đơn hàng",
+      "slug": "tao-don-hang",
+      "description": "Hướng dẫn tạo đơn hàng mua hàng cho Công ty Tân Liên Kiều.",
+      "status": "published",
+      "order": 1,
+      "images": [
+        {
+          "id": "img1",
+          "name": "buoc-1-tao-don.png",
+          "path": "/uploads/tan-lien-kieu/mua-hang/buoc-1-tao-don.png"
+        }
+      ],
+      "createdAt": "2026-03-01T08:00:00.000Z",
+      "updatedAt": "2026-05-10T09:30:00.000Z",
+      "content": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "Tài liệu hướng dẫn tạo đơn hàng mua hàng tại Công ty Tân Liên Kiều."
+              }
+            ]
+          },
+          {
+            "type": "heading",
+            "attrs": {
+              "level": 2
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Mục đích nghiệp vụ"
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "Ghi nhận yêu cầu mua hàng với nhà cung cấp, làm căn cứ nhận hàng và thanh toán."
+              }
+            ]
+          },
+          {
+            "type": "heading",
+            "attrs": {
+              "level": 2
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Điều kiện thực hiện"
+              }
+            ]
+          },
+          {
+            "type": "bulletList",
+            "content": [
+              {
+                "type": "listItem",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Người dùng có quyền sử dụng phân hệ Mua hàng."
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "listItem",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Danh mục nhà cung cấp và vật tư đã được khai báo."
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "heading",
+            "attrs": {
+              "level": 2
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Các bước thực hiện"
+              }
+            ]
+          },
+          {
+            "type": "orderedList",
+            "attrs": {
+              "start": 1
+            },
+            "content": [
+              {
+                "type": "listItem",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Vào Phân hệ Mua hàng > Tạo đơn hàng."
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "listItem",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Nhấn \"Thêm mới\" và nhập thông tin nhà cung cấp, ngày giao, kho nhận."
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "listItem",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Thêm dòng hàng hóa, số lượng, đơn giá."
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "listItem",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Kiểm tra và nhấn \"Lưu\"."
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "image",
+            "attrs": {
+              "src": "/uploads/tan-lien-kieu/mua-hang/buoc-1-tao-don.png",
+              "alt": "Màn hình tạo đơn hàng mua",
+              "title": "Hình 1. Màn hình tạo đơn hàng mua (Tân Liên Kiều)",
+              "width": "100%",
+              "align": "center",
+              "caption": "Hình 1. Màn hình tạo đơn hàng mua (Tân Liên Kiều)"
+            }
+          },
+          {
+            "type": "heading",
+            "attrs": {
+              "level": 2
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Kết quả đạt được"
+              }
+            ]
+          },
+          {
+            "type": "bulletList",
+            "content": [
+              {
+                "type": "listItem",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Đơn hàng mua được tạo thành công và sẵn sàng cho bước nhận hàng/hóa đơn."
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -3,21 +3,59 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Plus, Pencil, Trash2, Copy } from "lucide-react";
 import { getAllCompanies, getArticlesByCompany, deleteArticle, upsertArticle, getMenu, saveMenu, getImagesByArticle, putImage, syncWorkspaceToProject } from "@/lib/workspace/repo";
-import type { Company, Article } from "@/lib/data/types";
+import type { Company, Article, MenuData } from "@/lib/data/types";
 import { formatDate, nowIso, uid } from "@/lib/utils";
 import type { MenuNode, ArticleNode, GroupNode } from "@/lib/data/types";
+
+/** Thu thập tất cả group node từ menu (đệ quy). */
+function collectGroups(nodes: MenuNode[]): GroupNode[] {
+  const result: GroupNode[] = [];
+  for (const n of nodes) {
+    if (n.type === "group") {
+      result.push(n as GroupNode);
+      result.push(...collectGroups((n as GroupNode).children || []));
+    }
+  }
+  return result;
+}
+
+/** Lấy tập articleId thuộc một group (đệ quy). */
+function articleIdsInGroup(group: GroupNode): Set<string> {
+  const ids = new Set<string>();
+  for (const n of group.children || []) {
+    if (n.type === "article") ids.add((n as ArticleNode).articleId);
+    if (n.type === "group") articleIdsInGroup(n as GroupNode).forEach((id) => ids.add(id));
+  }
+  return ids;
+}
 
 export default function ArticlesAdminPage() {
   const [companies, setCompanies] = useState<Company[]>([]);
   const [companyId, setCompanyId] = useState("");
   const [articles, setArticles] = useState<Article[]>([]);
   const [filter, setFilter] = useState("");
+  const [groups, setGroups] = useState<GroupNode[]>([]);
+  const [groupId, setGroupId] = useState("");
 
   useEffect(() => { (async () => { const cs = await getAllCompanies(); setCompanies(cs); if (cs[0]) setCompanyId(cs[0].id); })(); }, []);
-  const load = async (cid: string) => { if (cid) setArticles(await getArticlesByCompany(cid)); };
+
+  const load = async (cid: string) => {
+    if (!cid) return;
+    const [arts, menu] = await Promise.all([getArticlesByCompany(cid), getMenu(cid)]);
+    setArticles(arts);
+    const gs = menu ? collectGroups(menu.items) : [];
+    setGroups(gs);
+    setGroupId("");
+  };
   useEffect(() => { void load(companyId); }, [companyId]);
 
+  // Tập articleId thuộc group đang chọn (để lọc nhanh).
+  const groupArticleIds = groupId
+    ? articleIdsInGroup(groups.find((g) => g.id === groupId)!)
+    : null;
+
   const filtered = articles.filter((a) => {
+    if (groupArticleIds && !groupArticleIds.has(a.id)) return false;
     const q = filter.trim().toLowerCase();
     if (!q) return true;
     return a.title.toLowerCase().includes(q) || a.slug.toLowerCase().includes(q);
@@ -101,6 +139,14 @@ export default function ArticlesAdminPage() {
     await load(companyId);
   };
 
+  // Map articleId → tên group để hiển thị trong bảng.
+  const articleGroupMap = new Map<string, string>();
+  for (const g of groups) {
+    for (const id of articleIdsInGroup(g)) {
+      if (!articleGroupMap.has(id)) articleGroupMap.set(id, g.title);
+    }
+  }
+
   return (
     <div>
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -121,6 +167,13 @@ export default function ArticlesAdminPage() {
           </select>
         </label>
         <label className="text-sm">
+          <span className="mb-1 block font-medium text-[#333]">Nhóm menu</span>
+          <select value={groupId} onChange={(e) => setGroupId(e.target.value)} className="min-w-[220px] rounded border border-[#d6dce5] px-3 py-2 outline-none focus:border-[#1565c0]">
+            <option value="">Tất cả nhóm</option>
+            {groups.map((g) => <option key={g.id} value={g.id}>{g.title}</option>)}
+          </select>
+        </label>
+        <label className="text-sm">
           <span className="mb-1 block font-medium text-[#333]">Tìm kiếm</span>
           <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Tìm theo tiêu đề/slug..." className="w-[260px] rounded border border-[#d6dce5] px-3 py-2 outline-none focus:border-[#1565c0]" />
         </label>
@@ -131,6 +184,7 @@ export default function ArticlesAdminPage() {
           <thead className="bg-[#f7f9fb] text-left text-[#555]">
             <tr>
               <th className="px-4 py-3 font-medium">Tiêu đề</th>
+              <th className="px-4 py-3 font-medium">Nhóm menu</th>
               <th className="px-4 py-3 font-medium">Slug</th>
               <th className="px-4 py-3 font-medium">Trạng thái</th>
               <th className="px-4 py-3 font-medium">Cập nhật</th>
@@ -143,6 +197,11 @@ export default function ArticlesAdminPage() {
                 <td className="px-4 py-3">
                   <div className="font-medium text-[#1a1a1a]">{a.title}</div>
                   <div className="max-w-[420px] truncate text-xs text-[#7a8694]">{a.description}</div>
+                </td>
+                <td className="px-4 py-3 text-[#666]">
+                  {articleGroupMap.get(a.id)
+                    ? <span className="inline-flex rounded bg-[#eef2f6] px-2 py-0.5 text-xs text-[#444]">{articleGroupMap.get(a.id)}</span>
+                    : <span className="text-xs text-[#bbb]">—</span>}
                 </td>
                 <td className="px-4 py-3 text-[#666]">{a.slug}</td>
                 <td className="px-4 py-3">
@@ -161,7 +220,7 @@ export default function ArticlesAdminPage() {
               </tr>
             ))}
             {filtered.length === 0 && (
-              <tr><td colSpan={5} className="px-4 py-8 text-center text-[#7a8694]">Chưa có bài viết nào.</td></tr>
+              <tr><td colSpan={6} className="px-4 py-8 text-center text-[#7a8694]">Chưa có bài viết nào.</td></tr>
             )}
           </tbody>
         </table>

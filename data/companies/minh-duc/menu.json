@@ -30,15 +30,7 @@
           "title": "Tạo đơn hàng",
           "slug": "tao-don-hang",
           "order": 1,
-          "articleId": "md-mh-tao-don-hang"
-        },
-        {
-          "id": "mn_okwp5ys42dfk",
-          "type": "article",
-          "title": "HƯỚNG DẪN TẠO ĐƠN HÀNG TRÊN HỆ THỐNG ODOO",
-          "slug": "bbbb",
-          "order": 2,
-          "articleId": "art_f1ynb9ln2dfe",
+          "articleId": "md-mh-tao-don-hang",
           "hidden": false
         }
       ]

@@ -4,8 +4,8 @@ import { AUTH_COOKIE, verifySessionToken } from "@/lib/auth";
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
-  // Trang login và các API đăng nhập luôn được phép.
-  if (pathname === "/login" || pathname.startsWith("/api/auth/")) return NextResponse.next();
+  // Trang login, các API đăng nhập, và trang xem tài liệu công khai luôn được phép.
+  if (pathname === "/login" || pathname.startsWith("/api/auth/") || pathname.startsWith("/c/")) return NextResponse.next();
 
   const ok = await verifySessionToken(req.cookies.get(AUTH_COOKIE)?.value);
   if (ok) return NextResponse.next();

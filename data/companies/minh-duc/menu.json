@@ -16,21 +16,48 @@
       "order": 1,
       "children": [
         {
-          "id": "md-mh-tao-hoa-don",
+          "id": "md-mh-tao-don-hang",
           "type": "article",
-          "title": "Tạo hóa đơn",
-          "slug": "tao-hoa-don",
+          "title": "Tạo đơn mua hàng - hóa đơn",
+          "slug": "tao-don-hang",
           "order": 0,
-          "articleId": "md-mh-tao-hoa-don",
+          "articleId": "md-mh-tao-don-hang",
           "hidden": false
         },
         {
-          "id": "md-mh-tao-don-hang",
+          "id": "md-mh-tao-hoa-don",
           "type": "article",
-          "title": "Tạo đơn hàng",
-          "slug": "tao-don-hang",
+          "title": "Xem danh sách đơn hàng",
+          "slug": "tao-hoa-don",
           "order": 1,
-          "articleId": "md-mh-tao-don-hang",
+          "articleId": "md-mh-tao-hoa-don",
+          "hidden": false
+        }
+      ]
+    },
+    {
+      "id": "md-ton-kho",
+      "type": "group",
+      "title": "Tồn kho",
+      "slug": "ton-kho",
+      "order": 2,
+      "children": [
+        {
+          "id": "md-tk-xuat-btp",
+          "type": "article",
+          "title": "Đề nghị xuất kho BTP",
+          "slug": "de-nghi-xuat-kho-btp",
+          "order": 0,
+          "articleId": "md-tk-xuat-btp",
+          "hidden": false
+        },
+        {
+          "id": "md-tk-xuat-tn",
+          "type": "article",
+          "title": "Xuất thí nghiệm, xuất nhà ăn, tặng khách hàng",
+          "slug": "de-nghi-xuat-tn-tang-kh",
+          "order": 1,
+          "articleId": "md-tk-xuat-tn",
           "hidden": false
         }
       ]
@@ -40,7 +67,7 @@
       "type": "group",
       "title": "Phân hệ Sản xuất",
       "slug": "san-xuat",
-      "order": 2,
+      "order": 3,
       "children": [
         {
           "id": "md-sx-ds-lenh",
@@ -82,31 +109,6 @@
           "slug": "bao-cao-lenh-san-xuat",
           "order": 4,
           "articleId": "md-sx-bao-cao"
-        }
-      ]
-    },
-    {
-      "id": "md-ton-kho",
-      "type": "group",
-      "title": "Tồn kho",
-      "slug": "ton-kho",
-      "order": 3,
-      "children": [
-        {
-          "id": "md-tk-xuat-btp",
-          "type": "article",
-          "title": "Đề nghị xuất kho BTP",
-          "slug": "de-nghi-xuat-kho-btp",
-          "order": 0,
-          "articleId": "md-tk-xuat-btp"
-        },
-        {
-          "id": "md-tk-xuat-tn",
-          "type": "article",
-          "title": "Đề nghị xuất TN, Tặng KH",
-          "slug": "de-nghi-xuat-tn-tang-kh",
-          "order": 1,
-          "articleId": "md-tk-xuat-tn"
         }
       ]
     },

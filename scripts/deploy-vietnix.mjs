@@ -1,4 +1,5 @@
 import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -19,6 +20,31 @@ const ZERO_SHA = '0000000000000000000000000000000000000000';
 
 function logLine(msg) {
   appendFileSync(LOG_FILE, `[${new Date().toISOString()}] ${msg}\n`, 'utf8');
+}
+
+function hasVietnixSshConfig() {
+  const res = spawnSync('ssh', ['-G', SSH_HOST], { encoding: 'utf8', windowsHide: true });
+  if (res.status !== 0 || !res.stdout) return false;
+
+  let resolvedHost = '';
+  const identityFiles = [];
+  for (const line of res.stdout.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (trimmed.startsWith('hostname ')) {
+      resolvedHost = trimmed.slice('hostname '.length).trim();
+    } else if (trimmed.startsWith('identityfile ')) {
+      identityFiles.push(trimmed.slice('identityfile '.length).trim());
+    }
+  }
+
+  // If ~/.ssh/config has no entry for SSH_HOST, ssh -G echoes the alias itself as hostname.
+  if (!resolvedHost || resolvedHost === SSH_HOST) return false;
+
+  const home = homedir();
+  return identityFiles.some((p) => {
+    const expanded = p.startsWith('~/') || p.startsWith('~\\') ? join(home, p.slice(2)) : p;
+    return existsSync(expanded);
+  });
 }
 
 function isPushingTargetBranch() {
@@ -147,6 +173,10 @@ if (mode === '--now') {
 if (mode === '--from-pre-push') {
   if (process.env.SKIP_VIETNIX_DEPLOY === '1') {
     console.error('[vietnix-fe] SKIP_VIETNIX_DEPLOY=1 -> skipping Vietnix deploy.');
+    process.exit(0);
+  }
+  if (!hasVietnixSshConfig()) {
+    console.error(`[vietnix-fe] SSH alias "${SSH_HOST}" not configured on this machine -> skipping Vietnix deploy (GitHub/Vercel push continues normally).`);
     process.exit(0);
   }
   const sha = isPushingTargetBranch();

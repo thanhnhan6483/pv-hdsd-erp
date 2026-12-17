@@ -1,15 +1,9 @@
 import { notFound } from "next/navigation";
 import { DocSidebar } from "@/components/doc/doc-sidebar";
-import { getAllCompanySlugs, getCompanyBySlug, getMenu } from "@/lib/data/server";
+import { getCompanyBundleBySlug } from "@/lib/data/server";
 import { CONTACT } from "@/lib/contact";
 
-export const dynamic = "force-static";
-export const dynamicParams = false;
-
-export async function generateStaticParams() {
-  const slugs = await getAllCompanySlugs();
-  return slugs.map((company) => ({ company }));
-}
+export const dynamic = "force-dynamic";
 
 export default async function CompanyLayout({
   children,
@@ -19,9 +13,9 @@ export default async function CompanyLayout({
   params: Promise<{ company: string }>;
 }) {
   const { company: companySlug } = await params;
-  const company = await getCompanyBySlug(companySlug);
-  if (!company) notFound();
-  const menu = await getMenu(company.id);
+  const bundle = await getCompanyBundleBySlug(companySlug);
+  if (!bundle) notFound();
+  const { company, menu } = bundle;
 
   return (
     <div className="flex min-h-screen flex-col bg-white">

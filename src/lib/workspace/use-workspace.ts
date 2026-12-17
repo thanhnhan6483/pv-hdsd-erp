@@ -1,30 +1,37 @@
 "use client";
 import { useEffect, useState } from "react";
-import { db } from "./db";
-import { isWorkspaceSeeded, seedWorkspace } from "./repo";
-import type { Company, MenuData, Article } from "@/lib/data/types";
+import { useRouter } from "next/navigation";
 
 export function useWorkspaceSeed() {
+  const router = useRouter();
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
-        const seeded = await isWorkspaceSeeded();
-        if (!seeded) {
-          const res = await fetch("/api/workspace/seed");
-          if (!res.ok) throw new Error("Không tải được dữ liệu khởi tạo");
-          const data = await res.json();
-          await seedWorkspace(data);
+        const res = await fetch("/api/backend/auth/me", { cache: "no-store" });
+        if (res.status === 401) {
+          if (!cancelled) router.replace("/login");
+          return;
+        }
+        if (!res.ok) {
+          throw new Error("Không kết nối được Laravel API");
         }
         if (!cancelled) setReady(true);
       } catch (e: any) {
         console.error(e);
-        if (!cancelled) { setError(e?.message || "Lỗi khởi tạo workspace"); setReady(true); }
+        if (!cancelled) {
+          setError(e?.message || "Lỗi kết nối máy chủ Laravel");
+          setReady(true);
+        }
       }
     })();
-    return () => { cancelled = true; };
-  }, []);
+    return () => {
+      cancelled = true;
+    };
+  }, [router]);
+
   return { ready, error };
 }

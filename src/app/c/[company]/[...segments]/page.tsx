@@ -1,46 +1,21 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Paperclip } from "lucide-react";
-import { getAllCompanySlugs, getCompanyBySlug, getMenu, getArticles } from "@/lib/data/server";
+import { getCompanyBundleBySlug } from "@/lib/data/server";
 import { findArticleLocation, flattenArticles, getPrevNext } from "@/lib/data/menu-utils";
 import { renderContentToHtml } from "@/lib/editor/render";
 import { PrevNext } from "@/components/doc/prev-next";
 import { ArticleActions } from "@/components/doc/article-actions";
-import type { GroupNode } from "@/lib/data/types";
 
-export const dynamic = "force-static";
-export const dynamicParams = false;
-
-export async function generateStaticParams() {
-  const slugs = await getAllCompanySlugs();
-  const params: { company: string; segments: string[] }[] = [];
-  for (const companySlug of slugs) {
-    const company = await getCompanyBySlug(companySlug);
-    if (!company) continue;
-    const menu = await getMenu(company.id);
-    const walk = (nodes: any[], parent: string[]) => {
-      for (const node of nodes) {
-        if (node.hidden) continue;
-        if (node.type === "group") {
-          walk(node.children || [], [...parent, node.slug]);
-        } else if (node.type === "article") {
-          params.push({ company: companySlug, segments: [...parent, node.slug] });
-        }
-      }
-    };
-    walk(menu.items, []);
-  }
-  return params;
-}
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ company: string; segments: string[] }> }) {
   const { company: companySlug, segments } = await params;
-  const company = await getCompanyBySlug(companySlug);
-  if (!company) return { title: "Không tìm thấy" };
-  const menu = await getMenu(company.id);
+  const bundle = await getCompanyBundleBySlug(companySlug);
+  if (!bundle) return { title: "Không tìm thấy" };
+  const { company, menu, articles } = bundle;
   const loc = findArticleLocation(menu, segments[segments.length - 1], segments);
   if (!loc) return { title: company.name };
-  const articles = await getArticles(company.id);
   const article = articles.find((a) => a.id === loc.articleNode.articleId && a.companyId === company.id);
   if (!article) return { title: company.name };
   return {
@@ -51,14 +26,13 @@ export async function generateMetadata({ params }: { params: Promise<{ company: 
 
 export default async function ArticlePage({ params }: { params: Promise<{ company: string; segments: string[] }> }) {
   const { company: companySlug, segments } = await params;
-  const company = await getCompanyBySlug(companySlug);
-  if (!company) notFound();
+  const bundle = await getCompanyBundleBySlug(companySlug);
+  if (!bundle) notFound();
+  const { company, menu, articles } = bundle;
 
-  const menu = await getMenu(company.id);
   const loc = findArticleLocation(menu, segments[segments.length - 1] || "", segments);
   if (!loc) notFound();
 
-  const articles = await getArticles(company.id);
   const article = articles.find((a) => a.id === loc.articleNode.articleId);
   if (!article) notFound();
   if (article.companyId !== company.id) notFound();

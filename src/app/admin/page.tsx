@@ -2,26 +2,18 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Building2, FolderTree, FileText, FileCheck, FilePenLine } from "lucide-react";
-import { getAllCompanies, getAllArticles } from "@/lib/workspace/repo";
-import { countMenuGroups } from "@/lib/data/menu-utils";
-import { db } from "@/lib/workspace/db";
+import { getDashboardStats } from "@/lib/workspace/repo";
 
 export default function AdminDashboard() {
   const [stats, setStats] = useState({ companies: 0, groups: 0, articles: 0, published: 0, draft: 0 });
   useEffect(() => {
     (async () => {
-      const companies = await getAllCompanies();
-      const articles = await getAllArticles();
-      const menus = await db.menus.toArray();
-      let groups = 0;
-      for (const m of menus) groups += countMenuGroups(m.items || []);
-      setStats({
-        companies: companies.length,
-        groups,
-        articles: articles.length,
-        published: articles.filter((a) => a.status === "published").length,
-        draft: articles.filter((a) => a.status === "draft").length,
-      });
+      try {
+        const data = await getDashboardStats();
+        setStats(data);
+      } catch (e) {
+        console.error(e);
+      }
     })();
   }, []);
 
@@ -64,14 +56,13 @@ export default function AdminDashboard() {
           </div>
         </div>
         <div className="rounded-lg border border-[#d6dce5] bg-white p-5">
-          <h2 className="text-base font-semibold text-[#1a1a1a]">Quy trình cập nhật nội dung</h2>
+          <h2 className="text-base font-semibold text-[#1a1a1a]">Quy trình vận hành (Laravel API + MySQL)</h2>
           <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-[#444]">
-            <li>Soạn thảo/cập nhật công ty, menu, bài viết trong khu vực quản trị (lưu local trên trình duyệt).</li>
-            <li>Vào <span className="font-medium">Nhập/Xuất dữ liệu</span> để xuất gói ZIP (data + public/uploads).</li>
-            <li>Giải nén và copy vào dự án, commit & push lên GitHub để Vercel triển khai.</li>
-            <li>Dùng chức năng Nhập dữ liệu để tiếp tục chỉnh sửa trên máy khác.</li>
+            <li>Mọi thay đổi công ty, menu, bài viết được lưu trực tiếp vào cơ sở dữ liệu MySQL qua Laravel API.</li>
+            <li>Ảnh và file đính kèm (PDF/Word) được lưu tại <code>storage/app/public/uploads</code> của Backend và tự động dọn rác khi xóa khỏi bài.</li>
+            <li>Bài viết ở trạng thái <b>Đã xuất bản</b> hiển thị ngay lập tức trên trang tài liệu công khai <code>/c/&lt;slug&gt;</code>.</li>
+            <li>Vào <span className="font-medium">Nhập / Xuất dữ liệu</span> để sao lưu ZIP/JSON hoặc khôi phục dữ liệu mẫu từ Seeder.</li>
           </ol>
-          <p className="mt-3 text-xs text-[#7a8694]">Lưu ý: Vercel không ghi file runtime. Workspace admin là bản làm việc cục bộ; dữ liệu chính thức nằm trong thư mục <code>/data</code> và <code>/public/uploads</code> của repo.</p>
         </div>
       </div>
     </div>

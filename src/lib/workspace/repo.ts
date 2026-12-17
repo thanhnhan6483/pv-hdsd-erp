@@ -1,171 +1,247 @@
-import { db } from "./db";
-import type { Article, Company, MenuData, WorkspaceData, ImageBlobRecord } from "@/lib/data/types";
+import type { Article, Company, MenuData } from "@/lib/data/types";
 import { nowIso, uid, slugify } from "@/lib/utils";
 
-export async function isWorkspaceSeeded(): Promise<boolean> {
-  const m = await db.meta.get("seeded");
-  return m?.value === "1";
+export interface MediaItem {
+  id: string;
+  companyId: string;
+  articleId: string;
+  type: "image" | "attachment";
+  name: string;
+  storedName: string;
+  path: string;
+  url: string;
+  mime?: string | null;
+  size?: number | null;
+  updatedAt: string;
 }
 
-export async function markSeeded() {
-  await db.meta.put({ key: "seeded", value: "1" });
+export interface DashboardStats {
+  companies: number;
+  groups: number;
+  articles: number;
+  published: number;
+  draft: number;
+  media: number;
 }
 
-export async function clearWorkspace() {
-  await db.transaction("rw", [db.companies, db.menus, db.articles, db.images, db.attachments, db.meta], async () => {
-    await Promise.all([db.companies.clear(), db.menus.clear(), db.articles.clear(), db.images.clear(), db.attachments.clear(), db.meta.clear()]);
+async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`/api/backend${path}`, {
+    ...init,
+    headers: {
+      Accept: "application/json",
+      ...(init?.body && !(init.body instanceof FormData) ? { "Content-Type": "application/json" } : {}),
+      ...(init?.headers || {}),
+    },
   });
+
+  if (res.status === 401) {
+    if (typeof window !== "undefined") {
+      window.location.href = `/login?next=${encodeURIComponent(window.location.pathname)}`;
+    }
+    throw new Error("Phiên đăng nhập đã hết hạn.");
+  }
+
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(json?.error || json?.message || `Lỗi máy chủ (${res.status})`);
+  }
+  return json as T;
 }
 
-export async function seedWorkspace(data: { companies: Company[]; menus: MenuData[]; articles: Article[] }) {
-  await db.transaction("rw", [db.companies, db.menus, db.articles, db.attachments, db.meta], async () => {
-    await db.companies.clear();
-    await db.menus.clear();
-    await db.articles.clear();
-    await db.attachments.clear();
-    await db.companies.bulkPut(data.companies);
-    await db.menus.bulkPut(data.menus);
-    await db.articles.bulkPut(data.articles);
-    await db.meta.put({ key: "seeded", value: "1" });
-    await db.meta.put({ key: "seededAt", value: nowIso() });
-  });
+// Dashboard
+export async function getDashboardStats(): Promise<DashboardStats> {
+  return apiFetch<DashboardStats>("/admin/dashboard");
 }
 
+// Companies
 export async function getAllCompanies(): Promise<Company[]> {
-  return (await db.companies.toArray()).sort((a, b) => a.order - b.order);
-}
-export async function getCompany(id: string) { return db.companies.get(id); }
-export async function upsertCompany(company: Company) { await db.companies.put(company); }
-export async function deleteCompany(id: string) {
-  await db.transaction("rw", [db.companies, db.menus, db.articles, db.images, db.attachments], async () => {
-    await db.companies.delete(id);
-    await db.menus.delete(id);
-    const arts = await db.articles.where("companyId").equals(id).toArray();
-    await db.articles.where("companyId").equals(id).delete();
-    await db.images.where("companyId").equals(id).delete();
-    await db.attachments.where("companyId").equals(id).delete();
-  });
+  const data = await apiFetch<{ companies: Company[] }>("/admin/companies");
+  return (data.companies || []).sort((a, b) => a.order - b.order);
 }
 
-export async function getMenu(companyId: string): Promise<MenuData | undefined> {
-  return db.menus.get(companyId);
+export async function getCompany(id: string): Promise<Company | undefined> {
+  try {
+    const data = await apiFetch<{ company: Company }>(`/admin/companies/${encodeURIComponent(id)}`);
+    return data.company;
+  } catch {
+    return undefined;
+  }
 }
-export async function saveMenu(menu: MenuData) { await db.menus.put(menu); }
+
+export async function upsertCompany(company: Company, isNew = false): Promise<Company> {
+  if (isNew) {
+    const data = await apiFetch<{ company: Company }>("/admin/companies", {
+      method: "POST",
+      body: JSON.stringify(company),
+    });
+    return data.company;
+  }
+  const data = await apiFetch<{ company: Company }>(`/admin/companies/${encodeURIComponent(company.id)}`, {
+    method: "PUT",
+    body: JSON.stringify(company),
+  });
+  return data.company;
+}
+
+export async function deleteCompany(id: string): Promise<void> {
+  await apiFetch(`/admin/companies/${encodeURIComponent(id)}`, { method: "DELETE" });
+}
+
+// Menus
+export async function getMenu(companyId: string): Promise<MenuData | undefined> {
+  try {
+    const data = await apiFetch<{ menu: MenuData }>(`/admin/companies/${encodeURIComponent(companyId)}/menu`);
+    return data.menu;
+  } catch {
+    return undefined;
+  }
+}
+
+export async function saveMenu(menu: MenuData): Promise<MenuData> {
+  const data = await apiFetch<{ menu: MenuData }>(`/admin/companies/${encodeURIComponent(menu.companyId)}/menu`, {
+    method: "PUT",
+    body: JSON.stringify({ items: menu.items }),
+  });
+  return data.menu;
+}
+
+// Articles
+export async function getAllArticles(): Promise<Article[]> {
+  const data = await apiFetch<{ articles: Article[] }>("/admin/articles");
+  return data.articles || [];
+}
 
 export async function getArticlesByCompany(companyId: string): Promise<Article[]> {
-  const items = await db.articles.where("companyId").equals(companyId).toArray();
-  return items.sort((a, b) => a.order - b.order || a.title.localeCompare(b.title));
+  const data = await apiFetch<{ articles: Article[] }>(
+    `/admin/articles?companyId=${encodeURIComponent(companyId)}`,
+  );
+  return (data.articles || []).sort((a, b) => a.order - b.order || a.title.localeCompare(b.title));
 }
-export async function getArticle(id: string) { return db.articles.get(id); }
-export async function upsertArticle(article: Article) { await db.articles.put(article); }
 
-/** Gỡ khỏi workspace các ảnh của bài viết không còn được dùng trong nội dung (theo path). */
-export async function pruneArticleImages(articleId: string, keepPaths: string[]): Promise<string[]> {
-  const imgs = await db.images.where("articleId").equals(articleId).toArray();
-  const keep = new Set(keepPaths);
-  const removed: string[] = [];
-  for (const img of imgs) {
-    if (!keep.has(img.path)) {
-      await db.images.delete(img.path);
-      removed.push(img.path);
-    }
+export async function getArticle(id: string): Promise<Article | undefined> {
+  try {
+    const data = await apiFetch<{ article: Article }>(`/admin/articles/${encodeURIComponent(id)}`);
+    return data.article;
+  } catch {
+    return undefined;
   }
-  return removed;
 }
 
-export async function deleteArticle(id: string): Promise<{ slug?: string; companyId?: string; imagePaths: string[]; attachmentPaths: string[]; imageDirs: string[] }> {
-  const art = await db.articles.get(id);
-  const imgs = await db.images.where("articleId").equals(id).toArray();
-  const atts = await db.attachments.where("articleId").equals(id).toArray();
-  await db.articles.delete(id);
-  await db.images.where("articleId").equals(id).delete();
-  await db.attachments.where("articleId").equals(id).delete();
-  const dirs = new Set<string>();
-  for (const img of [...imgs, ...atts]) dirs.add(img.path.replace(/\/[^/]+$/, ""));
-  if (art) {
-    dirs.add(`/uploads/${art.companyId}/${art.slug}`);
-    dirs.add(`/uploads/${art.companyId}/${art.id}`);
-  }
-  return { slug: art?.slug, companyId: art?.companyId, imagePaths: imgs.map((i) => i.path), attachmentPaths: atts.map((i) => i.path), imageDirs: [...dirs] };
+export async function upsertArticle(
+  article: Article,
+  opts?: { pruneUnusedMedia?: boolean },
+): Promise<{ article: Article; mediaRemoved: number }> {
+  const payload = { ...article, pruneUnusedMedia: opts?.pruneUnusedMedia ?? true };
+  const data = await apiFetch<{ article: Article; mediaRemoved?: number }>(
+    `/admin/articles/${encodeURIComponent(article.id)}`,
+    {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    },
+  );
+  return { article: data.article, mediaRemoved: data.mediaRemoved ?? 0 };
 }
 
-export async function getAllArticles(): Promise<Article[]> { return db.articles.toArray(); }
-
-export async function putImage(record: ImageBlobRecord) { await db.images.put(record); }
-export async function getImage(path: string) { return db.images.get(path); }
-export async function getImagesByArticle(articleId: string) { return db.images.where("articleId").equals(articleId).toArray(); }
-export async function getImagesByCompany(companyId: string) { return db.images.where("companyId").equals(companyId).toArray(); }
-export async function deleteImage(path: string) { await db.images.delete(path); }
-
-export async function putAttachment(record: ImageBlobRecord) { await db.attachments.put(record); }
-export async function getAttachmentsByArticle(articleId: string) { return db.attachments.where("articleId").equals(articleId).toArray(); }
-export async function deleteAttachment(path: string) { await db.attachments.delete(path); }
-
-export async function exportWorkspace(): Promise<WorkspaceData> {
-  const [companies, menusArr, articles, images, attachments] = await Promise.all([
-    getAllCompanies(),
-    db.menus.toArray(),
-    db.articles.toArray(),
-    db.images.toArray(),
-    db.attachments.toArray(),
-  ]);
-  const menus: Record<string, MenuData> = {};
-  for (const m of menusArr) menus[m.companyId] = m;
-  const articlesByCompany: Record<string, Article[]> = {};
-  for (const a of articles) {
-    if (!articlesByCompany[a.companyId]) articlesByCompany[a.companyId] = [];
-    articlesByCompany[a.companyId].push(a);
-  }
-  const imageBlobs: Record<string, ImageBlobRecord> = {};
-  for (const img of images) imageBlobs[img.path] = img;
-  const attachmentBlobs: Record<string, ImageBlobRecord> = {};
-  for (const att of attachments) attachmentBlobs[att.path] = att;
-  return { companies, menus, articles: articlesByCompany, imageBlobs, attachmentBlobs };
+export async function duplicateArticle(id: string): Promise<Article> {
+  const data = await apiFetch<{ article: Article }>(
+    `/admin/articles/${encodeURIComponent(id)}/duplicate`,
+    { method: "POST" },
+  );
+  return data.article;
 }
 
-export async function syncWorkspaceToProject(opts?: { deletedFiles?: string[]; deletedDirs?: string[] }): Promise<{ companies: number; imagesWritten: number; imagesRemoved: number }> {
-  const data = await exportWorkspace();
-  const manifest = {
-    companies: data.companies,
-    menus: data.menus,
-    articles: data.articles,
-    deletedFiles: opts?.deletedFiles || [],
-    deletedDirs: opts?.deletedDirs || [],
-  };
+export async function deleteArticle(id: string): Promise<{ mediaRemoved: number }> {
+  const data = await apiFetch<{ ok: boolean; mediaRemoved?: number }>(
+    `/admin/articles/${encodeURIComponent(id)}`,
+    { method: "DELETE" },
+  );
+  return { mediaRemoved: data.mediaRemoved ?? 0 };
+}
+
+// Media (Images & Attachments)
+export async function getMediaByCompany(
+  companyId: string,
+  type?: "image" | "attachment",
+): Promise<MediaItem[]> {
+  const qs = new URLSearchParams({ companyId });
+  if (type) qs.set("type", type);
+  const data = await apiFetch<{ items: MediaItem[] }>(`/admin/media?${qs.toString()}`);
+  return data.items || [];
+}
+
+export async function uploadMedia(params: {
+  file: File;
+  companyId: string;
+  articleId?: string;
+  articleSlug?: string;
+  type: "image" | "attachment";
+}): Promise<MediaItem> {
   const form = new FormData();
-  form.append("manifest", JSON.stringify(manifest));
-  for (const img of Object.values(data.imageBlobs || {})) {
-    form.append(`image:${img.path}`, img.blob, img.name || "image");
-  }
-  for (const att of Object.values(data.attachmentBlobs || {})) {
-    form.append(`attachment:${att.path}`, att.blob, att.name || "attachment");
-  }
-  const res = await fetch("/api/workspace/save", { method: "POST", body: form });
-  let json: any;
-  try { json = await res.json(); }
-  catch { throw new Error("Không đọc được phản hồi từ máy chủ"); }
-  if (!res.ok) throw new Error(json?.error || "Lưu vào project thất bại");
-  return { companies: json.companies ?? 0, imagesWritten: json.imagesWritten ?? 0, imagesRemoved: json.imagesRemoved ?? 0 };
+  form.append("file", params.file);
+  form.append("companyId", params.companyId);
+  if (params.articleId) form.append("articleId", params.articleId);
+  if (params.articleSlug) form.append("articleSlug", params.articleSlug);
+  form.append("type", params.type);
+
+  const data = await apiFetch<{ item: MediaItem }>("/admin/media/upload", {
+    method: "POST",
+    body: form,
+  });
+  return data.item;
 }
 
-export async function importWorkspace(data: WorkspaceData) {
+export async function deleteMediaById(id: string): Promise<void> {
+  await apiFetch(`/admin/media/${encodeURIComponent(id)}`, { method: "DELETE" });
+}
 
-  await db.transaction("rw", [db.companies, db.menus, db.articles, db.images, db.attachments, db.meta], async () => {
-    await Promise.all([db.companies.clear(), db.menus.clear(), db.articles.clear(), db.images.clear(), db.attachments.clear()]);
-    await db.companies.bulkPut(data.companies || []);
-    const menus = Object.values(data.menus || {});
-    if (menus.length) await db.menus.bulkPut(menus);
-    const arts = Object.values(data.articles || {}).flat();
-    if (arts.length) await db.articles.bulkPut(arts);
-    const imgs = Object.values(data.imageBlobs || {});
-    if (imgs.length) await db.images.bulkPut(imgs);
-    const atts = Object.values(data.attachmentBlobs || {});
-    if (atts.length) await db.attachments.bulkPut(atts);
-    await db.meta.put({ key: "seeded", value: "1" });
-    await db.meta.put({ key: "importedAt", value: nowIso() });
+export async function deleteMediaByPath(path: string): Promise<void> {
+  await apiFetch("/admin/media/by-path", {
+    method: "DELETE",
+    body: JSON.stringify({ path }),
   });
 }
 
+// Backup / Import / Export / Reseed
+export async function downloadExportZip(): Promise<Blob> {
+  const res = await fetch("/api/backend/admin/export/zip");
+  if (!res.ok) {
+    const j = await res.json().catch(() => ({}));
+    throw new Error(j?.error || "Xuất ZIP thất bại");
+  }
+  return res.blob();
+}
+
+export async function fetchExportJson(): Promise<Record<string, unknown>> {
+  return apiFetch<Record<string, unknown>>("/admin/export/json");
+}
+
+export async function uploadImportJson(file: File): Promise<{ companies: number; articles: number }> {
+  const form = new FormData();
+  form.append("file", file);
+  return apiFetch<{ companies: number; articles: number }>("/admin/import/json", {
+    method: "POST",
+    body: form,
+  });
+}
+
+export async function uploadImportZip(
+  file: File,
+): Promise<{ companies: number; articles: number; files: number }> {
+  const form = new FormData();
+  form.append("file", file);
+  return apiFetch<{ companies: number; articles: number; files: number }>("/admin/import/zip", {
+    method: "POST",
+    body: form,
+  });
+}
+
+export async function reseedBackend(): Promise<{ companies: number; articles: number; media: number }> {
+  return apiFetch<{ companies: number; articles: number; media: number }>("/admin/reseed", {
+    method: "POST",
+  });
+}
+
+// Local helpers
 export function newCompany(partial: Partial<Company>): Company {
   const name = partial.name || "Công ty mới";
   const id = partial.id || slugify(name) || uid("c");

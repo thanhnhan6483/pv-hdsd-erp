@@ -45,20 +45,28 @@ export default function CompaniesAdminPage() {
       createdAt: editing.createdAt || now,
       updatedAt: now,
     };
-    await upsertCompany(company);
-    // ensure menu exists
-    const menu = await getMenu(company.id);
-    if (!menu) {
-      await saveMenu({ companyId: company.id, items: [{ id: `${company.id}-toc`, type: "toc", title: "Mục lục", slug: "muc-luc", order: 0 }] });
+    try {
+      await upsertCompany(company, isNew);
+      // ensure menu exists
+      const menu = await getMenu(company.id);
+      if (!menu) {
+        await saveMenu({ companyId: company.id, items: [{ id: `${company.id}-toc`, type: "toc", title: "Mục lục", slug: "muc-luc", order: 0 }] });
+      }
+      cancel();
+      await load();
+    } catch (e: any) {
+      setError(e?.message || "Lưu công ty thất bại.");
     }
-    cancel();
-    await load();
   };
 
   const remove = async (c: Company) => {
-    if (!confirm(`Xóa công ty "${c.name}"? Toàn bộ menu và bài viết của công ty cũng sẽ bị xóa khỏi workspace.`)) return;
-    await deleteCompany(c.id);
-    await load();
+    if (!confirm(`Xóa công ty "${c.name}"? Toàn bộ menu, bài viết và file upload của công ty sẽ bị xóa vĩnh viễn.`)) return;
+    try {
+      await deleteCompany(c.id);
+      await load();
+    } catch (e: any) {
+      alert(e?.message || "Xóa công ty thất bại.");
+    }
   };
 
   return (

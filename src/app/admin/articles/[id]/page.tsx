@@ -5,30 +5,21 @@ import Link from "next/link";
 import { Save, ArrowLeft, Eye, ImagePlus, Paperclip, Trash2 } from "lucide-react";
 
 import { useEditor, EditorContent } from "@tiptap/react";
-import { getAllCompanies, getArticle, upsertArticle, newArticle, getMenu, saveMenu, putImage, getImagesByArticle, pruneArticleImages, putAttachment, getAttachmentsByArticle, deleteAttachment, syncWorkspaceToProject } from "@/lib/workspace/repo";
+import {
+  getAllCompanies,
+  getArticle,
+  upsertArticle,
+  newArticle,
+  getMenu,
+  saveMenu,
+  uploadMedia,
+  deleteMediaByPath,
+} from "@/lib/workspace/repo";
 
-import type { Company, Article, MenuData, GroupNode, MenuNode, ArticleNode, ImageBlobRecord } from "@/lib/data/types";
+import type { Company, Article, MenuData, GroupNode, MenuNode, ArticleNode } from "@/lib/data/types";
 import { getExtensions } from "@/lib/editor/extensions";
 import { slugify, nowIso, uid } from "@/lib/utils";
 import { generateHTML } from "@tiptap/html";
-import { Suspense } from "react";
-
-function mapContentImages(node: any, urlMap: Record<string, string>, reverse = false): any {
-  if (!node || typeof node !== "object") return node;
-  if (Array.isArray(node)) return node.map((n) => mapContentImages(n, urlMap, reverse));
-  const out: any = { ...node };
-  if (out.type === "image" && out.attrs?.src) {
-    const src = out.attrs.src as string;
-    if (reverse) {
-      const entry = Object.entries(urlMap).find(([, u]) => u === src);
-      if (entry) out.attrs = { ...out.attrs, src: entry[0] };
-    } else {
-      if (urlMap[src]) out.attrs = { ...out.attrs, src: urlMap[src] };
-    }
-  }
-  if (out.content) out.content = mapContentImages(out.content, urlMap, reverse);
-  return out;
-}
 
 function imageFilesFrom(data: DataTransfer | null): File[] {
   if (!data) return [];
@@ -40,56 +31,7 @@ function imageFilesFrom(data: DataTransfer | null): File[] {
   return Array.from(data.files || []).filter((file) => file.type.startsWith("image/"));
 }
 
-function findGroup(nodes: MenuNode[], groupId: string): GroupNode | null {
-  for (const node of nodes) {
-    if (node.type === "group") {
-      const group = node as GroupNode;
-      if (group.id === groupId) return group;
-      const nested = findGroup(group.children || [], groupId);
-      if (nested) return nested;
-    }
-  }
-  return null;
-}
-
-function mapGroupChildren(nodes: MenuNode[], groupId: string, children: MenuNode[]): MenuNode[] {
-  return nodes.map((node) => {
-    if (node.type !== "group") return node;
-    const group = node as GroupNode;
-    if (group.id === groupId) return { ...group, children };
-    return { ...group, children: mapGroupChildren(group.children || [], groupId, children) };
-  });
-}
-
-function setArticleMenu(menu: MenuData, article: Article): MenuData {
-  let nodeId = "";
-  const removeArticle = (nodes: MenuNode[]): MenuNode[] => nodes
-    .filter((node) => {
-      if (node.type === "article" && (node as ArticleNode).articleId === article.id) {
-        nodeId = (node as ArticleNode).id;
-        return false;
-      }
-      return true;
-    })
-    .map((node) => node.type === "group" ? { ...(node as GroupNode), children: removeArticle((node as GroupNode).children || []) } : node);
-
-  const items = removeArticle(menu.items);
-  const group = findGroup(items, article.menuId);
-  if (!group) throw new Error("Không tìm thấy nhóm menu đã chọn.");
-  const node: ArticleNode = {
-    id: nodeId || uid("mn"),
-    type: "article",
-    title: article.title,
-    slug: article.slug,
-    order: (group.children || []).length,
-    articleId: article.id,
-    hidden: false,
-  };
-  return { ...menu, items: mapGroupChildren(items, article.menuId, [...(group.children || []), node]) };
-}
-
 export default function ArticleEditorPage() {
-
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const search = useSearchParams();
@@ -99,20 +41,14 @@ export default function ArticleEditorPage() {
   const [article, setArticle] = useState<Article | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
   const [preview, setPreview] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const attFileRef = useRef<HTMLInputElement>(null);
-  const [imageUrlMap, setImageUrlMap] = useState<Record<string, string>>({});
-  const imageUrlMapRef = useRef<Record<string, string>>({});
-  const [attachmentUrlMap, setAttachmentUrlMap] = useState<Record<string, string>>({});
-  const attachmentUrlMapRef = useRef<Record<string, string>>({});
-  const deletedAttachmentPathsRef = useRef<string[]>([]);
   const [initialContent, setInitialContent] = useState<any>(null);
   const loadedForRef = useRef<string | null>(null);
-  useEffect(() => { imageUrlMapRef.current = imageUrlMap; }, [imageUrlMap]);
-  useEffect(() => { attachmentUrlMapRef.current = attachmentUrlMap; }, [attachmentUrlMap]);
 
   const editor = useEditor({
     extensions: getExtensions(),
@@ -120,45 +56,41 @@ export default function ArticleEditorPage() {
     immediatelyRender: false,
   });
 
-  useEffect(() => { (async () => {
-    setLoading(true);
-    setArticle(null);
-    setInitialContent(null);
-    loadedForRef.current = null;
-    deletedAttachmentPathsRef.current = [];
-    for (const url of Object.values(attachmentUrlMapRef.current)) URL.revokeObjectURL(url);
-    setAttachmentUrlMap({});
-    const cs = await getAllCompanies();
-    setCompanies(cs);
-    const menuMap: Record<string, MenuData> = {};
-    for (const c of cs) { const m = await getMenu(c.id); if (m) menuMap[c.id] = m; }
-    setMenus(menuMap);
+  useEffect(() => {
+    (async () => {
+      setLoading(true);
+      setArticle(null);
+      setInitialContent(null);
+      loadedForRef.current = null;
+      try {
+        const cs = await getAllCompanies();
+        setCompanies(cs);
+        const menuMap: Record<string, MenuData> = {};
+        for (const c of cs) {
+          const m = await getMenu(c.id);
+          if (m) menuMap[c.id] = m;
+        }
+        setMenus(menuMap);
 
-    if (isNew) {
-      const companyId = search.get("companyId") || cs[0]?.id || "";
-      const a = newArticle(companyId, "", "Bài viết mới");
-      setArticle(a);
-      setImageUrlMap({});
-      setAttachmentUrlMap({});
-      setInitialContent(a.content);
-    } else {
-      const a = await getArticle(params.id);
-      if (a) {
-        setArticle(a);
-        const imgs = await getImagesByArticle(a.id);
-        const map: Record<string, string> = {};
-        for (const img of imgs) { map[img.path] = URL.createObjectURL(img.blob); }
-        setImageUrlMap(map);
-        const atts = await getAttachmentsByArticle(a.id);
-        const attMap: Record<string, string> = {};
-        for (const att of atts) { attMap[att.path] = URL.createObjectURL(att.blob); }
-        setAttachmentUrlMap(attMap);
-        setInitialContent(mapContentImages(a.content || { type: "doc", content: [{ type: "paragraph" }] }, map, false));
+        if (isNew) {
+          const companyId = search.get("companyId") || cs[0]?.id || "";
+          const a = newArticle(companyId, "", "Bài viết mới");
+          setArticle(a);
+          setInitialContent(a.content);
+        } else {
+          const a = await getArticle(params.id);
+          if (a) {
+            setArticle(a);
+            setInitialContent(a.content || { type: "doc", content: [{ type: "paragraph" }] });
+          }
+        }
+      } catch (e: any) {
+        setErr(e?.message || "Không tải được dữ liệu bài viết.");
+      } finally {
+        setLoading(false);
       }
-    }
-    setLoading(false);
-  })();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.id, isNew]);
 
   useEffect(() => {
@@ -169,7 +101,6 @@ export default function ArticleEditorPage() {
     loadedForRef.current = key;
   }, [editor, initialContent, loading, article, params.id]);
 
-
   const companyId = article?.companyId;
   const groupsForCompany = useMemo(() => {
     if (!companyId) return [] as { id: string; title: string }[];
@@ -178,123 +109,147 @@ export default function ArticleEditorPage() {
     const out: { id: string; title: string }[] = [];
     const walk = (nodes: MenuNode[], prefix: string) => {
       for (const n of nodes) {
-        if (n.type === "group") { out.push({ id: n.id, title: prefix ? `${prefix} / ${n.title}` : n.title }); walk((n as GroupNode).children || [], prefix ? `${prefix} / ${n.title}` : n.title); }
+        if (n.type === "group") {
+          const label = prefix ? `${prefix} / ${n.title}` : n.title;
+          out.push({ id: n.id, title: label });
+          walk((n as GroupNode).children || [], label);
+        }
       }
     };
     walk(menu.items, "");
     return out;
   }, [menus, companyId]);
 
-
-  const update = (patch: Partial<Article>) => setArticle((prev) => prev ? { ...prev, ...patch } : prev);
+  const update = (patch: Partial<Article>) => setArticle((prev) => (prev ? { ...prev, ...patch } : prev));
 
   const handleSave = async (publishState?: Article["status"]) => {
     if (!article || !editor) return;
     if (!article.title.trim()) { setErr("Tiêu đề không được để trống."); setMsg(""); return; }
     if (!article.companyId) { setErr("Vui lòng chọn công ty."); setMsg(""); return; }
     setSaving(true);
-    setMsg(""); setErr("");
-    const raw = editor.getJSON() as Record<string, unknown>;
-    const content = mapContentImages(raw, imageUrlMapRef.current, true);
+    setMsg("");
+    setErr("");
 
-    // Ảnh không còn xuất hiện trong nội dung sẽ bị xóa khỏi workspace (mặc định).
-    const keepPaths = new Set<string>();
-    const collectImagePaths = (node: any) => {
-      if (!node || typeof node !== "object") return;
-      if (Array.isArray(node)) { node.forEach(collectImagePaths); return; }
-      if (node.type === "image" && typeof node.attrs?.src === "string" && node.attrs.src.startsWith("/uploads/")) keepPaths.add(node.attrs.src);
-      if (node.content) collectImagePaths(node.content);
-    };
-    collectImagePaths(content);
-    const removedImagePaths = await pruneArticleImages(article.id, [...keepPaths]);
-    for (const p of removedImagePaths) {
-      const url = imageUrlMapRef.current[p];
-      if (url) URL.revokeObjectURL(url);
-    }
-    setImageUrlMap((m) => {
-      if (!removedImagePaths.length) return m;
-      const nextMap = { ...m };
-      for (const p of removedImagePaths) delete nextMap[p];
-      return nextMap;
-    });
+    try {
+      const content = editor.getJSON() as Record<string, unknown>;
 
-    const next: Article = {
-      ...article,
-      slug: slugify(article.slug || article.title) || article.id,
-      status: publishState || article.status,
-      content,
-      images: (article.images || []).filter((i) => keepPaths.has(i.path)),
-      updatedAt: nowIso(),
-      createdAt: article.createdAt || nowIso(),
-    };
-    await upsertArticle(next);
+      // Thu thập các ảnh còn xuất hiện trong nội dung để giữ lại; ảnh thừa sẽ được Laravel tự động dọn.
+      const keepPaths = new Set<string>();
+      const collectImagePaths = (node: any) => {
+        if (!node || typeof node !== "object") return;
+        if (Array.isArray(node)) { node.forEach(collectImagePaths); return; }
+        if (node.type === "image" && typeof node.attrs?.src === "string" && node.attrs.src.startsWith("/uploads/")) {
+          keepPaths.add(node.attrs.src);
+        }
+        if (node.content) collectImagePaths(node.content);
+      };
+      collectImagePaths(content);
 
-    let linkedToMenu = false;
-    const menu = menus[next.companyId] || await getMenu(next.companyId);
-    if (menu) {
-      let found = false;
-      const sync = (nodes: MenuNode[]): MenuNode[] => nodes.map((n) => {
-        if (n.type === 'article' && (n as ArticleNode).articleId === next.id) { found = true; linkedToMenu = true; return { ...n, title: next.title, slug: next.slug, hidden: next.status === 'hidden' ? true : (n.hidden ?? false) }; }
-        if (n.type === 'group') return { ...(n as GroupNode), children: sync((n as GroupNode).children || []) };
-        return n;
-      });
-      let items = sync(menu.items);
-      if (!found && next.menuId) {
-        const addTo = (nodes: MenuNode[]): boolean => {
-          for (const n of nodes) {
-            if (n.type === 'group') {
-              const g = n as GroupNode;
-              if (g.id === next.menuId) { g.children = [...(g.children||[]), { id: uid('mn'), type: 'article', title: next.title, slug: next.slug, order: (g.children||[]).length, articleId: next.id, hidden: next.status === 'hidden' } as ArticleNode]; return true; }
-              if (addTo(g.children||[])) return true;
+      const next: Article = {
+        ...article,
+        slug: slugify(article.slug || article.title) || article.id,
+        status: publishState || article.status,
+        content,
+        images: (article.images || []).filter((i) => keepPaths.has(i.path)),
+        updatedAt: nowIso(),
+        createdAt: article.createdAt || nowIso(),
+      };
+
+      const { article: saved, mediaRemoved } = await upsertArticle(next, { pruneUnusedMedia: true });
+
+      let linkedToMenu = false;
+      const menu = menus[saved.companyId] || (await getMenu(saved.companyId));
+      if (menu) {
+        let found = false;
+        const sync = (nodes: MenuNode[]): MenuNode[] =>
+          nodes.map((n) => {
+            if (n.type === "article" && (n as ArticleNode).articleId === saved.id) {
+              found = true;
+              linkedToMenu = true;
+              return {
+                ...n,
+                title: saved.title,
+                slug: saved.slug,
+                hidden: saved.status === "hidden" ? true : (n.hidden ?? false),
+              };
             }
-          }
-          return false;
-        };
-        items = JSON.parse(JSON.stringify(items));
-        linkedToMenu = addTo(items);
+            if (n.type === "group") {
+              return { ...(n as GroupNode), children: sync((n as GroupNode).children || []) };
+            }
+            return n;
+          });
+
+        let items = sync(menu.items);
+        if (!found && saved.menuId) {
+          const addTo = (nodes: MenuNode[]): boolean => {
+            for (const n of nodes) {
+              if (n.type === "group") {
+                const g = n as GroupNode;
+                if (g.id === saved.menuId) {
+                  g.children = [
+                    ...(g.children || []),
+                    {
+                      id: uid("mn"),
+                      type: "article",
+                      title: saved.title,
+                      slug: saved.slug,
+                      order: (g.children || []).length,
+                      articleId: saved.id,
+                      hidden: saved.status === "hidden",
+                    } as ArticleNode,
+                  ];
+                  return true;
+                }
+                if (addTo(g.children || [])) return true;
+              }
+            }
+            return false;
+          };
+          items = JSON.parse(JSON.stringify(items));
+          linkedToMenu = addTo(items);
+        }
+        const newMenu = await saveMenu({ ...menu, items });
+        setMenus((m) => ({ ...m, [saved.companyId]: newMenu }));
       }
-      const newMenu = { ...menu, items };
-      await saveMenu(newMenu);
-      setMenus((m) => ({ ...m, [next.companyId]: newMenu }));
-    }
 
-    let syncNote = "";
-    let syncFailed = false;
-    if (publishState === "published") {
-      try {
-        const result = await syncWorkspaceToProject({ deletedFiles: [...removedImagePaths, ...deletedAttachmentPathsRef.current] });
-        deletedAttachmentPathsRef.current = [];
-        syncNote = ` Đã tự động lưu vào project (${result.companies} công ty, ${result.imagesWritten} file, ${result.imagesRemoved} file rác đã dọn).`;
-      } catch (e: any) {
-        syncFailed = true;
-        setErr(`Đã lưu vào workspace nhưng không đồng bộ ra data/: ${e?.message || "Lỗi"}. Hãy bấm "Lưu vào project" trong Nhập / Xuất để thử lại.`);
-      }
+      setArticle(saved);
+      const base = publishState === "published" ? "Đã lưu và xuất bản lên máy chủ." : publishState === "draft" ? "Đã lưu bản nháp." : "Đã lưu.";
+      const cleanedNote = mediaRemoved > 0 ? ` Đã tự động dọn ${mediaRemoved} file không còn dùng.` : "";
+      const warning = !saved.menuId || !linkedToMenu ? ' Lưu ý: bài viết chưa gắn vào nhóm menu nên sẽ không hiển thị ở sidebar/public. Hãy chọn "Nhóm menu" rồi lưu lại.' : "";
+      setMsg(base + cleanedNote + warning);
+      if (isNew) router.replace(`/admin/articles/${saved.id}`);
+    } catch (e: any) {
+      setErr(e?.message || "Lưu bài viết thất bại.");
+    } finally {
+      setSaving(false);
     }
-
-    setArticle(next);
-    setSaving(false);
-    const base = publishState === 'published' ? 'Đã lưu và xuất bản.' : publishState === 'draft' ? 'Đã lưu bản nháp.' : 'Đã lưu.';
-    if (!syncFailed) {
-      const warning = !next.menuId || !linkedToMenu ? " Lưu ý: bài viết chưa gắn vào nhóm menu nên sẽ không hiển thị ở sidebar/public. Hãy chọn \"Nhóm menu\" rồi lưu lại." : "";
-      setMsg(base + warning + syncNote);
-    }
-    if (isNew) router.replace(`/admin/articles/${next.id}`);
-
   };
 
   const insertImageFile = async (file: File) => {
     if (!article || !editor) return;
-    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "-").toLowerCase();
-    const imageId = uid('img');
-    const name = `${Date.now().toString(36)}-${imageId}-${safeName}`;
-    const path = `/uploads/${article.companyId}/${article.slug || article.id}/${name}`;
-    const record: ImageBlobRecord = { path, companyId: article.companyId, articleId: article.id, name, blob: file, updatedAt: nowIso() };
-    await putImage(record);
-    const url = URL.createObjectURL(file);
-    setImageUrlMap((m) => ({ ...m, [path]: url }));
-    const imageMeta = { id: imageId, name, path, size: file.size };
-    setArticle((prev) => prev ? { ...prev, images: [...(prev.images || []).filter((i) => i.path !== path), imageMeta] } : prev);
-    editor.chain().focus().setImage({ src: url, alt: file.name } as any).run();
+    if (!article.companyId) { setErr("Vui lòng chọn công ty trước khi tải ảnh lên."); return; }
+    setUploading(true);
+    setErr("");
+    try {
+      const uploaded = await uploadMedia({
+        file,
+        companyId: article.companyId,
+        articleId: article.id,
+        articleSlug: article.slug || article.id,
+        type: "image",
+      });
+      const imageMeta = { id: uploaded.id, name: uploaded.name, path: uploaded.path, size: uploaded.size ?? file.size };
+      setArticle((prev) =>
+        prev
+          ? { ...prev, images: [...(prev.images || []).filter((i) => i.path !== uploaded.path), imageMeta] }
+          : prev,
+      );
+      editor.chain().focus().setImage({ src: uploaded.path, alt: file.name } as any).run();
+    } catch (e: any) {
+      setErr(e?.message || "Tải ảnh lên thất bại.");
+    } finally {
+      setUploading(false);
+    }
   };
 
   const handlePaste = async (e: React.ClipboardEvent<HTMLDivElement>) => {
@@ -302,7 +257,7 @@ export default function ArticleEditorPage() {
     if (!files.length) return;
     e.preventDefault();
     for (const file of files) await insertImageFile(file);
-    setMsg(`Đã thêm ${files.length} ảnh từ clipboard vào bài viết.`);
+    setMsg(`Đã tải lên và chèn ${files.length} ảnh từ clipboard.`);
   };
 
   const handleDrop = async (e: React.DragEvent<HTMLDivElement>) => {
@@ -310,7 +265,7 @@ export default function ArticleEditorPage() {
     if (!files.length) return;
     e.preventDefault();
     for (const file of files) await insertImageFile(file);
-    setMsg(`Đã thêm ${files.length} ảnh kéo thả vào bài viết.`);
+    setMsg(`Đã tải lên và chèn ${files.length} ảnh kéo thả.`);
   };
 
   const onPickImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -321,31 +276,55 @@ export default function ArticleEditorPage() {
 
   const insertAttachmentFile = async (file: File) => {
     if (!article) return;
-    const ok = /\.(pdf|docx?|)$/i.test(file.name);
-    if (!ok) { setErr(`Định dạng không hỗ trợ: ${file.name}. Chỉ nhận PDF hoặc Word (.pdf, .doc, .docx).`); setMsg(""); return; }
-    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "-").toLowerCase();
-    const attId = uid("att");
-    const name = `${Date.now().toString(36)}-${attId}-${safeName}`;
-    const path = `/uploads/${article.companyId}/${article.slug || article.id}/attachments/${name}`;
-    const record: ImageBlobRecord = { path, companyId: article.companyId, articleId: article.id, name, blob: file, updatedAt: nowIso() };
-    await putAttachment(record);
-    const meta = { id: attId, name: file.name, path, size: file.size, mime: file.type };
-    setArticle((prev) => prev ? { ...prev, attachments: [...(prev.attachments || []).filter((x) => x.path !== path), meta] } : prev);
-    setAttachmentUrlMap((m) => ({ ...m, [path]: URL.createObjectURL(file) }));
-    setMsg(`Đã thêm file đính kèm "${file.name}". Bấm Lưu/Xuất bản để ghi vào bài viết.`);
+    if (!article.companyId) { setErr("Vui lòng chọn công ty trước khi tải file lên."); return; }
+    const ok = /\.(pdf|docx?|xlsx?|pptx?|zip)$/i.test(file.name);
+    if (!ok) {
+      setErr(`Định dạng không hỗ trợ: ${file.name}. Hỗ trợ PDF, Word, Excel, PowerPoint hoặc ZIP.`);
+      setMsg("");
+      return;
+    }
+    setUploading(true);
     setErr("");
+    try {
+      const uploaded = await uploadMedia({
+        file,
+        companyId: article.companyId,
+        articleId: article.id,
+        articleSlug: article.slug || article.id,
+        type: "attachment",
+      });
+      const meta = {
+        id: uploaded.id,
+        name: uploaded.name,
+        path: uploaded.path,
+        size: uploaded.size ?? file.size,
+        mime: uploaded.mime ?? file.type,
+      };
+      setArticle((prev) =>
+        prev
+          ? { ...prev, attachments: [...(prev.attachments || []).filter((x) => x.path !== uploaded.path), meta] }
+          : prev,
+      );
+      setMsg(`Đã tải lên file đính kèm "${uploaded.name}". Bấm Lưu/Xuất bản để lưu vào bài viết.`);
+    } catch (e: any) {
+      setErr(e?.message || "Tải file đính kèm thất bại.");
+    } finally {
+      setUploading(false);
+    }
   };
 
   const removeAttachment = async (path: string) => {
     if (!article) return;
-    if (!confirm("Xóa file đính kèm này khỏi bài viết?")) return;
-    await deleteAttachment(path);
-    const url = attachmentUrlMapRef.current[path];
-    if (url) URL.revokeObjectURL(url);
-    setAttachmentUrlMap((m) => { const n = { ...m }; delete n[path]; return n; });
-    setArticle((prev) => prev ? { ...prev, attachments: (prev.attachments || []).filter((x) => x.path !== path) } : prev);
-    deletedAttachmentPathsRef.current = [...new Set([...deletedAttachmentPathsRef.current, path])];
-    setMsg("Đã xóa file đính kèm trong workspace. Bấm Xuất bản để dọn file ra khỏi project.");
+    if (!confirm("Xóa file đính kèm này khỏi bài viết và máy chủ?")) return;
+    try {
+      await deleteMediaByPath(path);
+      setArticle((prev) =>
+        prev ? { ...prev, attachments: (prev.attachments || []).filter((x) => x.path !== path) } : prev,
+      );
+      setMsg("Đã xóa file đính kèm. Bấm Lưu/Xuất bản để cập nhật bài viết.");
+    } catch (e: any) {
+      setErr(e?.message || "Xóa file đính kèm thất bại.");
+    }
   };
 
   const onPickAttachment = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -354,17 +333,16 @@ export default function ArticleEditorPage() {
     e.target.value = "";
   };
 
-
   if (loading) return <div className="text-sm text-[#5f6b7a]">Đang tải...</div>;
   if (!article) return <div className="text-sm text-[#c62828]">Không tìm thấy bài viết. <Link href="/admin/articles" className="underline">Quay lại</Link></div>;
 
   const previewHtml = (() => {
     try {
       const raw = editor?.getJSON() as any;
-      const content = mapContentImages(raw, imageUrlMap, true);
-      const display = mapContentImages(content, imageUrlMap, false);
-      return generateHTML(display, getExtensions() as any);
-    } catch { return "<p>(Không thể render xem trước)</p>"; }
+      return generateHTML(raw, getExtensions() as any);
+    } catch {
+      return "<p>(Không thể render xem trước)</p>";
+    }
   })();
 
   return (
@@ -374,13 +352,13 @@ export default function ArticleEditorPage() {
           <Link href="/admin/articles" className="inline-flex items-center gap-1.5 rounded border border-[#d6dce5] px-3 py-2 text-sm text-[#444] hover:bg-[#f5f7fa] hover:no-underline"><ArrowLeft size={15} /> Danh sách</Link>
           <div>
             <h1 className="text-xl font-semibold text-[#1a1a1a]">{isNew ? "Tạo bài viết mới" : "Chỉnh sửa bài viết"}</h1>
-            <div className="text-xs text-[#7a8694]">{article.id}</div>
+            <div className="text-xs text-[#7a8694]">{article.id}{uploading ? " · Đang tải file lên..." : ""}</div>
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
           <button onClick={() => setPreview((p) => !p)} className="inline-flex items-center gap-2 rounded border border-[#d6dce5] bg-white px-3 py-2 text-sm hover:bg-[#f5f7fa]"><Eye size={15} /> {preview ? "Soạn thảo" : "Xem trước"}</button>
-          <button disabled={saving} onClick={() => handleSave("draft")} className="inline-flex items-center gap-2 rounded border border-[#d6dce5] bg-white px-3 py-2 text-sm hover:bg-[#f5f7fa] disabled:opacity-60"><Save size={15} /> Lưu nháp</button>
-          <button disabled={saving} onClick={() => handleSave("published")} className="inline-flex items-center gap-2 rounded bg-[#2e7d32] px-4 py-2 text-sm font-medium text-white hover:bg-[#256628] disabled:opacity-60"><Save size={15} /> Xuất bản</button>
+          <button disabled={saving || uploading} onClick={() => handleSave("draft")} className="inline-flex items-center gap-2 rounded border border-[#d6dce5] bg-white px-3 py-2 text-sm hover:bg-[#f5f7fa] disabled:opacity-60"><Save size={15} /> Lưu nháp</button>
+          <button disabled={saving || uploading} onClick={() => handleSave("published")} className="inline-flex items-center gap-2 rounded bg-[#2e7d32] px-4 py-2 text-sm font-medium text-white hover:bg-[#256628] disabled:opacity-60"><Save size={15} /> Xuất bản</button>
         </div>
       </div>
 
@@ -401,7 +379,7 @@ export default function ArticleEditorPage() {
               <>
                 <EditorToolbar editor={editor} onInsertImage={() => fileRef.current?.click()} />
                 <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={onPickImage} />
-                <div className="border-b border-[#eef2f6] bg-[#f8fbff] px-4 py-2 text-xs text-[#5f6b7a]">Có thể dán ảnh từ clipboard (Ctrl+V) hoặc kéo thả ảnh vào editor. Ảnh được lưu cùng bài viết.</div>
+                <div className="border-b border-[#eef2f6] bg-[#f8fbff] px-4 py-2 text-xs text-[#5f6b7a]">Có thể dán ảnh từ clipboard (Ctrl+V) hoặc kéo thả ảnh vào editor. Ảnh sẽ được tải thẳng lên Laravel Storage.</div>
                 <div
                   className="min-h-[420px]"
                   onPasteCapture={handlePaste}
@@ -410,7 +388,6 @@ export default function ArticleEditorPage() {
                 >
                   <EditorContent editor={editor} />
                 </div>
-
               </>
             ) : (
               <div className="p-5">
@@ -466,15 +443,15 @@ export default function ArticleEditorPage() {
           <div className="rounded-lg border border-[#d6dce5] bg-white p-4">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-semibold text-[#1a1a1a]">Hình ảnh trong bài</h2>
-              <button onClick={() => fileRef.current?.click()} className="inline-flex items-center gap-1 rounded border border-[#d6dce5] px-2 py-1 text-xs hover:bg-[#f5f7fa]"><ImagePlus size={14} /> Thêm ảnh</button>
+              <button onClick={() => fileRef.current?.click()} disabled={uploading} className="inline-flex items-center gap-1 rounded border border-[#d6dce5] px-2 py-1 text-xs hover:bg-[#f5f7fa] disabled:opacity-60"><ImagePlus size={14} /> Thêm ảnh</button>
             </div>
             <div className="mt-3 space-y-2">
-              {(article.images || []).length === 0 && <div className="text-xs text-[#7a8694]">Chưa có ảnh. Ảnh chèn vào bài sẽ được lưu kèm workspace và export ra /public/uploads/...</div>}
+              {(article.images || []).length === 0 && <div className="text-xs text-[#7a8694]">Chưa có ảnh. Ảnh chèn vào bài sẽ được lưu tại Laravel Storage <code>/uploads/...</code>.</div>}
               {(article.images || []).map((img) => (
                 <div key={img.path} className="flex items-center gap-2 rounded border border-[#eef2f6] p-2">
                   <div className="h-10 w-10 shrink-0 overflow-hidden rounded bg-[#f5f7fa]">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    {imageUrlMap[img.path] ? <img src={imageUrlMap[img.path]} alt="" className="h-full w-full object-cover" /> : <div className="flex h-full w-full items-center justify-center text-[10px] text-[#999]">img</div>}
+                    <img src={img.path} alt="" className="h-full w-full object-cover" />
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-xs font-medium text-[#333]">{img.name}</div>
@@ -489,9 +466,9 @@ export default function ArticleEditorPage() {
           <div className="rounded-lg border border-[#d6dce5] bg-white p-4">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-semibold text-[#1a1a1a]">Tài liệu đính kèm (PDF, Word)</h2>
-              <button onClick={() => attFileRef.current?.click()} className="inline-flex items-center gap-1 rounded border border-[#d6dce5] px-2 py-1 text-xs hover:bg-[#f5f7fa]"><Paperclip size={14} /> Thêm file</button>
+              <button onClick={() => attFileRef.current?.click()} disabled={uploading} className="inline-flex items-center gap-1 rounded border border-[#d6dce5] px-2 py-1 text-xs hover:bg-[#f5f7fa] disabled:opacity-60"><Paperclip size={14} /> Thêm file</button>
             </div>
-            <input ref={attFileRef} type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple className="hidden" onChange={onPickAttachment} />
+            <input ref={attFileRef} type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip" multiple className="hidden" onChange={onPickAttachment} />
             <div className="mt-3 space-y-2">
               {(article.attachments || []).length === 0 && <div className="text-xs text-[#7a8694]">Chưa có file đính kèm. Người xem bài viết sẽ thấy mục tải xuống ở cuối bài.</div>}
               {(article.attachments || []).map((att) => (
@@ -501,7 +478,7 @@ export default function ArticleEditorPage() {
                     <div className="truncate text-xs font-medium text-[#333]">{att.name}</div>
                     <div className="truncate text-[11px] text-[#7a8694]">{att.path}{att.size ? ` · ${(att.size / 1024 / 1024) >= 1 ? `${(att.size / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(att.size / 1024))} KB`}` : ""}</div>
                   </div>
-                  <a href={attachmentUrlMap[att.path] || att.path} download={att.name} className="text-[11px] text-[#1565c0] hover:underline">Tải</a>
+                  <a href={att.path} download={att.name} className="text-[11px] text-[#1565c0] hover:underline">Tải</a>
                   <button onClick={() => removeAttachment(att.path)} className="text-[11px] text-[#c62828] hover:underline" title="Xóa file đính kèm"><Trash2 size={13} /></button>
                 </div>
               ))}
@@ -544,11 +521,11 @@ function EditorToolbar({ editor, onInsertImage }: { editor: any; onInsertImage: 
         <option value="h2">Tiêu đề H2</option>
         <option value="h3">Tiêu đề H3</option>
       </select>
-      <select className="rounded border border-[#d6dce5] px-2 py-1 text-sm" defaultValue="" onChange={(e) => { const v = e.target.value; if (v) editor.chain().focus().setMark('textStyle', { fontSize: v }).run(); e.target.value=''; }}>
+      <select className="rounded border border-[#d6dce5] px-2 py-1 text-sm" defaultValue="" onChange={(e) => { const v = e.target.value; if (v) editor.chain().focus().setMark('textStyle', { fontSize: v }).run(); e.target.value = ''; }}>
         <option value="">Cỡ chữ</option>
-        {['12px','14px','16px','18px','20px','24px','28px','32px'].map(s=><option key={s} value={s}>{s}</option>)}
+        {['12px','14px','16px','18px','20px','24px','28px','32px'].map(s => <option key={s} value={s}>{s}</option>)}
       </select>
-      <select className="rounded border border-[#d6dce5] px-2 py-1 text-sm" defaultValue="" onChange={(e) => { const v = e.target.value; if (v) editor.chain().focus().setMark('textStyle', { fontFamily: v }).run(); e.target.value=''; }}>
+      <select className="rounded border border-[#d6dce5] px-2 py-1 text-sm" defaultValue="" onChange={(e) => { const v = e.target.value; if (v) editor.chain().focus().setMark('textStyle', { fontFamily: v }).run(); e.target.value = ''; }}>
         <option value="">Font</option>
         <option value="Arial">Arial</option>
         <option value="Times New Roman">Times New Roman</option>

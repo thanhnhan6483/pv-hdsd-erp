@@ -3,7 +3,7 @@ import { Building2, ArrowRight, BookOpen } from "lucide-react";
 import { getCompanies } from "@/lib/data/server";
 import { CONTACT } from "@/lib/contact";
 
-export const dynamic = "force-static";
+export const dynamic = "force-dynamic";
 
 export default async function Home() {
   const companies = (await getCompanies()).filter((c) => c.status === "active");

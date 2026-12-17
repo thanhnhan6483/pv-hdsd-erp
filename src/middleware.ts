@@ -1,14 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
-import { AUTH_COOKIE, verifySessionToken } from "@/lib/auth";
+import { AUTH_COOKIE, isValidSanctumTokenFormat } from "@/lib/auth";
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
-  // Trang login, các API đăng nhập, và trang xem tài liệu công khai luôn được phép.
-  if (pathname === "/login" || pathname.startsWith("/api/auth/") || pathname.startsWith("/c/")) return NextResponse.next();
+  // Trang login, API đăng nhập, ảnh/file đính kèm và trang xem tài liệu công khai luôn được phép.
+  if (
+    pathname === "/login" ||
+    pathname.startsWith("/api/auth/") ||
+    pathname.startsWith("/c/") ||
+    pathname.startsWith("/uploads/")
+  ) {
+    return NextResponse.next();
+  }
 
-  const ok = await verifySessionToken(req.cookies.get(AUTH_COOKIE)?.value);
-  if (ok) return NextResponse.next();
+  const token = req.cookies.get(AUTH_COOKIE)?.value;
+  if (isValidSanctumTokenFormat(token)) {
+    return NextResponse.next();
+  }
 
   if (pathname.startsWith("/api/")) {
     return NextResponse.json({ error: "Chưa đăng nhập hoặc phiên đã hết hạn." }, { status: 401 });

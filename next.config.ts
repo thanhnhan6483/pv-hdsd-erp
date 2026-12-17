@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
+const laravelApiUrl = (process.env.LARAVEL_API_URL || "http://127.0.0.1:8000").replace(/\/+$/, "");
+
 const nextConfig: NextConfig = {
-  // cacheComponents disabled for predictable SSG/ISR behavior and simpler data loading.
   turbopack: {
     rules: {
       "*.css": {
@@ -9,6 +10,16 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+  async rewrites() {
+    return {
+      beforeFiles: [
+        {
+          source: "/uploads/:path*",
+          destination: `${laravelApiUrl}/uploads/:path*`,
+        },
+      ],
+    };
   },
 };
 

@@ -2,10 +2,9 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Plus, Pencil, Trash2, Copy } from "lucide-react";
-import { getAllCompanies, getArticlesByCompany, deleteArticle, upsertArticle, getMenu, saveMenu, getImagesByArticle, putImage, syncWorkspaceToProject } from "@/lib/workspace/repo";
-import type { Company, Article, MenuData } from "@/lib/data/types";
-import { formatDate, nowIso, uid } from "@/lib/utils";
-import type { MenuNode, ArticleNode, GroupNode } from "@/lib/data/types";
+import { getAllCompanies, getArticlesByCompany, deleteArticle, duplicateArticle, getMenu } from "@/lib/workspace/repo";
+import type { Company, Article, MenuNode, ArticleNode, GroupNode } from "@/lib/data/types";
+import { formatDate } from "@/lib/utils";
 
 /** Thu thập tất cả group node từ menu (đệ quy). */
 function collectGroups(nodes: MenuNode[]): GroupNode[] {
@@ -37,7 +36,13 @@ export default function ArticlesAdminPage() {
   const [groups, setGroups] = useState<GroupNode[]>([]);
   const [groupId, setGroupId] = useState("");
 
-  useEffect(() => { (async () => { const cs = await getAllCompanies(); setCompanies(cs); if (cs[0]) setCompanyId(cs[0].id); })(); }, []);
+  useEffect(() => {
+    (async () => {
+      const cs = await getAllCompanies();
+      setCompanies(cs);
+      if (cs[0]) setCompanyId(cs[0].id);
+    })();
+  }, []);
 
   const load = async (cid: string) => {
     if (!cid) return;
@@ -49,7 +54,6 @@ export default function ArticlesAdminPage() {
   };
   useEffect(() => { void load(companyId); }, [companyId]);
 
-  // Tập articleId thuộc group đang chọn (để lọc nhanh).
   const groupArticleIds = groupId
     ? articleIdsInGroup(groups.find((g) => g.id === groupId)!)
     : null;
@@ -62,84 +66,24 @@ export default function ArticlesAdminPage() {
   });
 
   const remove = async (a: Article) => {
-    if (!confirm(`Xóa bài viết "${a.title}"? Ảnh của bài viết cũng sẽ bị xóa khỏi workspace và project.`)) return;
-    const menu = await getMenu(companyId);
-    if (menu) {
-      const removeFrom = (nodes: MenuNode[]): MenuNode[] => nodes
-        .filter((n) => !(n.type === 'article' && (n as ArticleNode).articleId === a.id))
-        .map((n) => n.type === 'group' ? { ...(n as GroupNode), children: removeFrom((n as GroupNode).children || []) } : n);
-      await saveMenu({ ...menu, items: removeFrom(menu.items) });
-    }
-    const info = await deleteArticle(a.id);
+    if (!confirm(`Xóa bài viết "${a.title}"? Ảnh và file đính kèm của bài viết cũng sẽ bị xóa khỏi máy chủ.`)) return;
     try {
-      await syncWorkspaceToProject({ deletedFiles: [...info.imagePaths, ...info.attachmentPaths], deletedDirs: info.imageDirs });
+      await deleteArticle(a.id);
+      await load(companyId);
     } catch (e: any) {
-      alert(`Đã xóa bài viết trong workspace nhưng không dọn ảnh ra project: ${e?.message || "Lỗi"}. Hãy bấm "Lưu vào project" trong Nhập / Xuất để thử lại.`);
+      alert(e?.message || "Xóa bài viết thất bại.");
     }
-    await load(companyId);
-  };
-
-  const remapContentImages = (node: any, map: Record<string, string>): any => {
-    if (!node || typeof node !== "object") return node;
-    if (Array.isArray(node)) return node.map((n) => remapContentImages(n, map));
-    const out = { ...node };
-    if (out.type === "image" && out.attrs?.src && map[out.attrs.src]) out.attrs = { ...out.attrs, src: map[out.attrs.src] };
-    if (out.content) out.content = remapContentImages(out.content, map);
-    return out;
   };
 
   const duplicate = async (a: Article) => {
-    const copy: Article = {
-      ...a,
-      id: uid("art"),
-      title: `${a.title} (bản sao)`,
-      slug: `${a.slug}-copy`,
-      status: "draft",
-      createdAt: nowIso(),
-      updatedAt: nowIso(),
-      images: [],
-      content: JSON.parse(JSON.stringify(a.content || {})),
-    };
-    // Copy kèm cả ảnh của bài gốc để bản sao độc lập với bài gốc (xóa bài gốc không làm mất ảnh bản sao).
-    const srcImages = await getImagesByArticle(a.id);
-    const pathMap: Record<string, string> = {};
-    const copiedImages = [];
-    for (const img of srcImages) {
-      const newPath = `/uploads/${copy.companyId}/${copy.slug}/${img.name}`;
-      await putImage({ ...img, path: newPath, articleId: copy.id, updatedAt: nowIso() });
-      pathMap[img.path] = newPath;
-      const meta = (a.images || []).find((m) => m.path === img.path);
-      if (meta) copiedImages.push({ ...meta, path: newPath });
+    try {
+      await duplicateArticle(a.id);
+      await load(companyId);
+    } catch (e: any) {
+      alert(e?.message || "Sao chép bài viết thất bại.");
     }
-    copy.images = copiedImages;
-    copy.content = remapContentImages(copy.content, pathMap) as Article["content"];
-    await upsertArticle(copy);
-    const menu = await getMenu(companyId);
-    if (menu) {
-      const cloned = JSON.parse(JSON.stringify(menu)) as typeof menu;
-      const addToGroup = (nodes: MenuNode[]): boolean => {
-        for (const n of nodes) {
-          if (n.type === 'group') {
-            const g = n as GroupNode;
-            if (g.id === a.menuId) {
-              g.children = [...(g.children || []), { id: uid('mn'), type: 'article', title: copy.title, slug: copy.slug, order: (g.children||[]).length, articleId: copy.id } as ArticleNode];
-              return true;
-            }
-            if (addToGroup(g.children || [])) return true;
-          }
-        }
-        return false;
-      };
-      if (!addToGroup(cloned.items)) {
-        const first = cloned.items.find((n) => n.type === 'group') as GroupNode | undefined;
-        if (first) first.children = [...(first.children||[]), { id: uid('mn'), type: 'article', title: copy.title, slug: copy.slug, order: (first.children||[]).length, articleId: copy.id } as ArticleNode];
-      }
-      await saveMenu(cloned);
-    }
-    await load(companyId);
   };
 
-  // Map articleId → tên group để hiển thị trong bảng.
   const articleGroupMap = new Map<string, string>();
   for (const g of groups) {
     for (const id of articleIdsInGroup(g)) {
@@ -225,7 +169,7 @@ export default function ArticlesAdminPage() {
           </tbody>
         </table>
       </div>
-      <p className="mt-3 text-xs text-[#7a8694]">Mẹo: để bài viết hiển thị ở menu public, hãy gắn bài viết vào menu tại mục Quản lý menu (hoặc tạo từ Quản lý menu).</p>
+      <p className="mt-3 text-xs text-[#7a8694]">Mẹo: để bài viết hiển thị ở menu public, hãy gắn bài viết vào menu tại mục Quản lý menu (hoặc chọn Nhóm menu khi soạn bài).</p>
     </div>
   );
 }

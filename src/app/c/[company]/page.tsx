@@ -1,23 +1,17 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BookOpen, ChevronRight, FileText, FolderOpen } from "lucide-react";
-import { getAllCompanySlugs, getCompanyBySlug, getMenu } from "@/lib/data/server";
+import { getCompanyBundleBySlug } from "@/lib/data/server";
 import type { GroupNode, ArticleNode } from "@/lib/data/types";
 import { flattenArticles } from "@/lib/data/menu-utils";
 
-export const dynamic = "force-static";
-export const dynamicParams = false;
-
-export async function generateStaticParams() {
-  const slugs = await getAllCompanySlugs();
-  return slugs.map((company) => ({ company }));
-}
+export const dynamic = "force-dynamic";
 
 export default async function CompanyIndexPage({ params }: { params: Promise<{ company: string }> }) {
   const { company: companySlug } = await params;
-  const company = await getCompanyBySlug(companySlug);
-  if (!company) notFound();
-  const menu = await getMenu(company.id);
+  const bundle = await getCompanyBundleBySlug(companySlug);
+  if (!bundle) notFound();
+  const { company, menu } = bundle;
   const flat = flattenArticles(menu, company.slug);
 
   return (
@@ -54,13 +48,13 @@ function GroupCard({ node, companySlug }: { node: GroupNode; companySlug: string
       <div className="flex items-center gap-2 border-b border-[#eef2f6] px-4 py-3">
         <BookOpen size={18} className="text-[#1565c0]" />
         <h3 className="text-base font-semibold text-[#1a1a1a]">{node.title}</h3>
-        <span className="ml-auto text-sm text-[#7a8694]">{children.filter(c=>c.type==='article').length} bài</span>
+        <span className="ml-auto text-sm text-[#7a8694]">{children.filter((c) => c.type === "article").length} bài</span>
       </div>
       {children.length > 0 ? (
         <ul className="divide-y divide-[#f0f3f6]">
           {children.map((child) => (
             <li key={child.id}>
-              {child.type === 'article' ? (
+              {child.type === "article" ? (
                 <Link href={`/c/${companySlug}/${node.slug}/${(child as ArticleNode).slug}`} className="flex items-center justify-between px-4 py-2.5 text-[15px] text-[#333] hover:bg-[#f8fbff] hover:no-underline">
                   <span className="flex items-center gap-2"><FileText size={16} className="text-[#7a8694]" />{child.title}</span>
                   <ChevronRight size={16} className="text-[#b0bac5]" />

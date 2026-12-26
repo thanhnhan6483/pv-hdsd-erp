@@ -124,23 +124,41 @@ function buildAndPackage() {
   }
 
   console.error(`[vietnix-fe] 3/3 Uploading & restarting Node.js app on ${SSH_HOST} (${REMOTE_DIR})...`);
+  const remoteTmpArchive = '~/tmp-fe-bundle.tar.gz';
+  const scpRes = spawnSync(
+    'scp',
+    ['-C', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=20', '-o', 'ServerAliveInterval=15', BUNDLE_FILE, `${SSH_HOST}:${remoteTmpArchive}`],
+    {
+      cwd: ROOT_DIR,
+      encoding: 'utf8',
+    },
+  );
+
+  rmSync(BUNDLE_FILE, { force: true });
+
+  if ((scpRes.status ?? 1) !== 0) {
+    if (scpRes.stdout?.trim()) console.error(scpRes.stdout.trim());
+    if (scpRes.stderr?.trim()) console.error(scpRes.stderr.trim());
+    logLine(`FAIL scp exit=${scpRes.status}`);
+    return scpRes.status ?? 1;
+  }
+
   const remoteCmd = [
     `mkdir -p ${REMOTE_DIR}`,
     `cd ${REMOTE_DIR}`,
     `rm -rf .next node_modules public server.js package.json`,
-    `tar -xzf - -C ${REMOTE_DIR}`,
+    `tar -xzf ${remoteTmpArchive} -C ${REMOTE_DIR}`,
+    `rm -f ${remoteTmpArchive}`,
     `mkdir -p tmp`,
     `touch tmp/restart.txt`,
     `(cloudlinux-selector restart --json --interpreter nodejs --app-root ${APP_ROOT} || true)`,
   ].join(' && ');
 
-  const bundleBuffer = readFileSync(BUNDLE_FILE);
   const sshRes = spawnSync(
     'ssh',
     ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=20', '-o', 'StrictHostKeyChecking=accept-new', SSH_HOST, remoteCmd],
     {
       cwd: ROOT_DIR,
-      input: bundleBuffer,
       encoding: 'utf8',
     },
   );
@@ -153,8 +171,6 @@ function buildAndPackage() {
     console.error(sshRes.stderr.trim());
     logLine(`ERR: ${sshRes.stderr.trim()}`);
   }
-
-  rmSync(BUNDLE_FILE, { force: true });
 
   const exitCode = sshRes.status ?? 1;
   logLine(exitCode === 0 ? `SUCCESS deployed to ${SSH_HOST}:${REMOTE_DIR}` : `FAIL ssh exit=${exitCode}`);

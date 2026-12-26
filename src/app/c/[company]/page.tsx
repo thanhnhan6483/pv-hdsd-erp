@@ -2,10 +2,20 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BookOpen, ChevronRight, FileText, FolderOpen } from "lucide-react";
 import { getCompanyBundleBySlug } from "@/lib/data/server";
-import type { GroupNode, ArticleNode } from "@/lib/data/types";
+import type { GroupNode, ArticleNode, MenuNode } from "@/lib/data/types";
 import { flattenArticles } from "@/lib/data/menu-utils";
 
 export const dynamic = "force-dynamic";
+
+function countArticlesRecursive(nodes: MenuNode[]): number {
+  let total = 0;
+  for (const n of nodes) {
+    if (n.hidden) continue;
+    if (n.type === "article") total += 1;
+    else if (n.type === "group") total += countArticlesRecursive((n as GroupNode).children || []);
+  }
+  return total;
+}
 
 export default async function CompanyIndexPage({ params }: { params: Promise<{ company: string }> }) {
   const { company: companySlug } = await params;
@@ -43,28 +53,18 @@ export default async function CompanyIndexPage({ params }: { params: Promise<{ c
 
 function GroupCard({ node, companySlug }: { node: GroupNode; companySlug: string }) {
   const children = (node.children || []).filter((c) => !c.hidden);
+  const articleCount = countArticlesRecursive(children);
   return (
     <section className="rounded-md border border-[#d6dce5] bg-white">
       <div className="flex items-center gap-2 border-b border-[#eef2f6] px-4 py-3">
         <BookOpen size={18} className="text-[#1565c0]" />
         <h3 className="text-base font-semibold text-[#1a1a1a]">{node.title}</h3>
-        <span className="ml-auto text-sm text-[#7a8694]">{children.filter((c) => c.type === "article").length} bài</span>
+        <span className="ml-auto text-sm text-[#7a8694]">{articleCount} bài</span>
       </div>
       {children.length > 0 ? (
         <ul className="divide-y divide-[#f0f3f6]">
           {children.map((child) => (
-            <li key={child.id}>
-              {child.type === "article" ? (
-                <Link href={`/c/${companySlug}/${node.slug}/${(child as ArticleNode).slug}`} className="flex items-center justify-between px-4 py-2.5 text-[15px] text-[#333] hover:bg-[#f8fbff] hover:no-underline">
-                  <span className="flex items-center gap-2"><FileText size={16} className="text-[#7a8694]" />{child.title}</span>
-                  <ChevronRight size={16} className="text-[#b0bac5]" />
-                </Link>
-              ) : (
-                <div className="px-4 py-2.5 text-[15px] text-[#333]">
-                  <div className="flex items-center gap-2 font-medium"><FolderOpen size={16} className="text-[#7a8694]" />{child.title}</div>
-                </div>
-              )}
-            </li>
+            <GroupChildRow key={child.id} node={child} companySlug={companySlug} parentPath={`/${node.slug}`} depth={0} />
           ))}
         </ul>
       ) : (
@@ -72,4 +72,62 @@ function GroupCard({ node, companySlug }: { node: GroupNode; companySlug: string
       )}
     </section>
   );
+}
+
+function GroupChildRow({
+  node,
+  companySlug,
+  parentPath,
+  depth,
+}: {
+  node: MenuNode;
+  companySlug: string;
+  parentPath: string;
+  depth: number;
+}) {
+  if (node.type === "article") {
+    const a = node as ArticleNode;
+    return (
+      <li>
+        <Link
+          href={`/c/${companySlug}${parentPath}/${a.slug}`}
+          className="flex items-center justify-between py-2.5 pr-4 text-[15px] text-[#333] hover:bg-[#f8fbff] hover:no-underline"
+          style={{ paddingLeft: `${16 + depth * 20}px` }}
+        >
+          <span className="flex items-center gap-2">
+            <FileText size={16} className="shrink-0 text-[#7a8694]" />
+            {a.title}
+          </span>
+          <ChevronRight size={16} className="shrink-0 text-[#b0bac5]" />
+        </Link>
+      </li>
+    );
+  }
+
+  if (node.type === "group") {
+    const g = node as GroupNode;
+    const subChildren = (g.children || []).filter((c) => !c.hidden);
+    const nextPath = `${parentPath}/${g.slug}`;
+    return (
+      <li>
+        <div
+          className="flex items-center gap-2 bg-[#fafbfd] py-2 pr-4 text-[15px] font-medium text-[#333]"
+          style={{ paddingLeft: `${16 + depth * 20}px` }}
+        >
+          <FolderOpen size={16} className="shrink-0 text-[#7a8694]" />
+          <span>{g.title}</span>
+          <span className="ml-auto text-xs font-normal text-[#7a8694]">{countArticlesRecursive(subChildren)} bài</span>
+        </div>
+        {subChildren.length > 0 && (
+          <ul className="divide-y divide-[#f0f3f6] border-t border-[#f0f3f6]">
+            {subChildren.map((sub) => (
+              <GroupChildRow key={sub.id} node={sub} companySlug={companySlug} parentPath={nextPath} depth={depth + 1} />
+            ))}
+          </ul>
+        )}
+      </li>
+    );
+  }
+
+  return null;
 }

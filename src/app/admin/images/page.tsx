@@ -10,6 +10,17 @@ export default function ImagesAdminPage() {
   const [companyId, setCompanyId] = useState("");
   const [images, setImages] = useState<MediaItem[]>([]);
   const [articles, setArticles] = useState<Article[]>([]);
+  const [copiedPath, setCopiedPath] = useState<string | null>(null);
+
+  const copyPath = async (path: string) => {
+    try {
+      await navigator.clipboard.writeText(path);
+      setCopiedPath(path);
+      setTimeout(() => setCopiedPath((prev) => (prev === path ? null : prev)), 1500);
+    } catch {
+      // ignore
+    }
+  };
 
   useEffect(() => {
     (async () => {
@@ -71,7 +82,9 @@ export default function ImagesAdminPage() {
               <div className="mt-1 text-xs text-[#7a8694]">Cập nhật: {formatDate(img.updatedAt)}</div>
               <div className="mt-2 flex items-center justify-between gap-2">
                 <div className="flex gap-3">
-                  <button onClick={() => navigator.clipboard.writeText(img.path)} className="text-xs text-[#1565c0] hover:underline">Copy path</button>
+                  <button type="button" onClick={() => copyPath(img.path)} className="text-xs text-[#1565c0] hover:underline">
+                    {copiedPath === img.path ? "Đã sao chép" : "Copy path"}
+                  </button>
                   <a href={img.path} download={img.name} className="text-xs text-[#1565c0] hover:underline">Tải xuống</a>
                 </div>
                 <button onClick={() => handleDelete(img)} className="rounded p-1 text-[#7a8694] hover:bg-[#fff1f1] hover:text-[#c62828]" title="Xóa ảnh">

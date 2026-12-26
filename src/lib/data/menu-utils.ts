@@ -37,7 +37,7 @@ export function flattenArticles(menu: MenuData, companySlug: string): FlatArticl
   };
   for (const node of menu.items) {
     if (node.hidden) continue;
-    if (node.type === "group") walk((node as GroupNode).children || [], node.title, node.slug, node.id, "");
+    if (node.type === "group") walk((node as GroupNode).children || [], node.title, node.slug, node.id, `/${node.slug}`);
     // root-level article not expected, but handle
     else if (node.type === "article") {
       const a = node as ArticleNode;

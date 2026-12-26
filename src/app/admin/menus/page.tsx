@@ -235,18 +235,18 @@ function NodeRow({ node, parentId, depth, onAddGroup, onAddArticle, onEdit, onDe
   const isToc = node.type === "toc";
   return (
     <div>
-      <div className={`flex items-center gap-2 rounded border px-3 py-2 ${node.hidden ? "border-[#eee] bg-[#fafafa] opacity-70" : "border-[#e7ebf0] bg-white"}`} style={{ marginLeft: depth * 24 }}>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <span className={`inline-flex rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${isToc ? 'bg-[#eef4fb] text-[#1565c0]' : isGroup ? 'bg-[#f3f0fa] text-[#6a4fb6]' : 'bg-[#f5f7fa] text-[#555]'}`}>
+      <div className={`flex flex-wrap items-center justify-between gap-2 rounded border px-3 py-2 ${node.hidden ? "border-[#eee] bg-[#fafafa] opacity-70" : "border-[#e7ebf0] bg-white"}`} style={{ marginLeft: depth * 20 }}>
+        <div className="min-w-[200px] flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className={`inline-flex shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${isToc ? 'bg-[#eef4fb] text-[#1565c0]' : isGroup ? 'bg-[#f3f0fa] text-[#6a4fb6]' : 'bg-[#f5f7fa] text-[#555]'}`}>
               {isToc ? 'Mục lục' : isGroup ? 'Nhóm' : 'Bài viết'}
             </span>
-            <span className="truncate text-sm font-medium text-[#1a1a1a]">{node.title}</span>
-            <span className="truncate text-xs text-[#7a8694]">/{node.slug}</span>
+            <span className="text-sm font-medium text-[#1a1a1a]">{node.title}</span>
+            <span className="text-xs text-[#7a8694]">/{node.slug}</span>
             {node.hidden && <span className="text-xs text-[#999]">(ẩn)</span>}
           </div>
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex shrink-0 items-center gap-0.5">
           {isGroup && <button onClick={() => onAddGroup(node.id)} className="rounded p-1.5 text-[#666] hover:bg-[#f0f4f8]" title="Thêm nhóm con"><FolderPlus size={15} /></button>}
           {isGroup && <button onClick={() => onAddArticle(node.id)} className="rounded p-1.5 text-[#666] hover:bg-[#f0f4f8]" title="Thêm bài viết"><FilePlus2 size={15} /></button>}
           <button onClick={() => onMove(parentId, node.id, -1)} className="rounded p-1.5 text-[#666] hover:bg-[#f0f4f8]" title="Lên"><ChevronUp size={15} /></button>

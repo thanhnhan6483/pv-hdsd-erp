@@ -7,7 +7,7 @@ import { Lock, LogIn, User, Eye, EyeOff } from "lucide-react";
 function LoginForm() {
   const router = useRouter();
   const search = useSearchParams();
-  const [username, setUsername] = useState("ntnhan");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [err, setErr] = useState("");

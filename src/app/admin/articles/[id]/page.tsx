@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Save, ArrowLeft, Eye, ImagePlus, Paperclip, Trash2, RotateCcw } from "lucide-react";
+import { Save, ArrowLeft, Eye, EyeOff, ImagePlus, Paperclip, Trash2, RotateCcw } from "lucide-react";
 
 import { useEditor, EditorContent } from "@tiptap/react";
 import {
@@ -467,9 +467,11 @@ export default function ArticleEditorPage() {
       const base =
         publishState === "published"
           ? "Đã lưu và xuất bản lên máy chủ."
-          : publishState === "draft"
-            ? "Đã lưu bản nháp."
-            : "Đã lưu.";
+          : publishState === "hidden"
+            ? "Đã lưu và ẩn bài viết khỏi trang công khai."
+            : publishState === "draft"
+              ? "Đã lưu bản nháp."
+              : "Đã lưu.";
       const cleanedNote = mediaRemoved > 0 ? ` Đã tự động dọn ${mediaRemoved} file không còn dùng.` : "";
       const warning =
         !saved.menuId || !linkedToMenu
@@ -648,6 +650,14 @@ export default function ArticleEditorPage() {
           </button>
           <button type="button" disabled={saveDisabled} onClick={() => handleSave("draft")} className="inline-flex items-center gap-2 rounded border border-[#d6dce5] bg-white px-3 py-2 text-sm hover:bg-[#f5f7fa] disabled:opacity-60">
             <Save size={15} /> {saving ? "Đang lưu..." : "Lưu nháp"}
+          </button>
+          <button
+            type="button"
+            disabled={saveDisabled}
+            onClick={() => handleSave("hidden")}
+            className={`inline-flex items-center gap-2 rounded border px-3 py-2 text-sm disabled:opacity-60 ${article.status === "hidden" ? "border-[#b0bac5] bg-[#eef2f6] font-medium text-[#333]" : "border-[#d6dce5] bg-white text-[#555] hover:bg-[#f5f7fa]"}`}
+          >
+            <EyeOff size={15} /> {saving ? "Đang lưu..." : "Lưu ẩn"}
           </button>
           <button type="button" disabled={saveDisabled} onClick={() => handleSave("published")} className="inline-flex items-center gap-2 rounded bg-[#2e7d32] px-4 py-2 text-sm font-medium text-white hover:bg-[#256628] disabled:opacity-60">
             <Save size={15} /> {saving ? "Đang lưu..." : "Xuất bản"}

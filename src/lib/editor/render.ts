@@ -1,12 +1,14 @@
 import { generateHTML } from "@tiptap/html";
 import { getExtensions } from "./extensions";
+import { sanitizeTiptapContent } from "./sanitize";
 
 export function renderContentToHtml(content: Record<string, unknown> | null | undefined): string {
   if (!content || typeof content !== "object" || !("type" in content)) {
     return "<p>Nội dung đang được cập nhật.</p>";
   }
   try {
-    return generateHTML(content as any, getExtensions() as any);
+    const safe = sanitizeTiptapContent(content);
+    return generateHTML(safe as any, getExtensions() as any);
   } catch (e) {
     console.error("renderContentToHtml error", e);
     return "<p>Không thể hiển thị nội dung bài viết.</p>";

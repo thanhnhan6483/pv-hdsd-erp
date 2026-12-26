@@ -1,6 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
 import { AUTH_COOKIE, getLaravelApiUrl } from "@/lib/auth";
 
+async function fetchWithRetry(targetUrl: string, init: RequestInit, retries = 1): Promise<Response> {
+  let lastError: unknown;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      return await fetch(targetUrl, init);
+    } catch (err) {
+      lastError = err;
+      if (attempt < retries) {
+        await new Promise((resolve) => setTimeout(resolve, 250));
+      }
+    }
+  }
+  throw lastError;
+}
+
 async function proxy(req: NextRequest, context: { params: Promise<{ path: string[] }> }) {
   const { path } = await context.params;
   const subPath = path.map(encodeURIComponent).join("/");
@@ -24,12 +39,16 @@ async function proxy(req: NextRequest, context: { params: Promise<{ path: string
   }
 
   try {
-    const upstream = await fetch(targetUrl, {
-      method: req.method,
-      headers,
-      body: hasBody && body && body.byteLength > 0 ? body : undefined,
-      cache: "no-store",
-    });
+    const upstream = await fetchWithRetry(
+      targetUrl,
+      {
+        method: req.method,
+        headers,
+        body: hasBody && body && body.byteLength > 0 ? body : undefined,
+        cache: "no-store",
+      },
+      1,
+    );
 
     const responseHeaders = new Headers();
     const upstreamType = upstream.headers.get("content-type");
@@ -48,9 +67,10 @@ async function proxy(req: NextRequest, context: { params: Promise<{ path: string
     }
 
     return res;
-  } catch {
+  } catch (err) {
+    console.error(`[api/backend proxy] ${req.method} ${targetUrl} failed:`, err);
     return NextResponse.json(
-      { error: "Không kết nối được máy chủ Laravel API." },
+      { error: "Không kết nối được máy chủ Laravel API. Vui lòng thử lại." },
       { status: 502 },
     );
   }

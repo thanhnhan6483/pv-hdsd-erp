@@ -3,7 +3,7 @@
 import { Printer, Link2, Check, Download, Loader2 } from "lucide-react";
 import { useState } from "react";
 
-export function ArticleActions() {
+export function ArticleActions({ compact = false }: { compact?: boolean }) {
   const [copied, setCopied] = useState(false);
   const [pdfBusy, setPdfBusy] = useState(false);
 
@@ -138,26 +138,26 @@ export function ArticleActions() {
         title="Sao chép liên kết"
       >
         {copied ? <Check size={16} className="text-[#2e7d32]" /> : <Link2 size={16} />}
-        <span className="hidden md:inline">{copied ? "Đã sao chép" : "Chia sẻ"}</span>
+        {!compact && <span className="hidden md:inline">{copied ? "Đã sao chép" : "Chia sẻ"}</span>}
       </button>
       <button
         type="button"
         onClick={downloadPdf}
         disabled={pdfBusy}
         className="inline-flex items-center gap-1.5 rounded border border-[#d6dce5] bg-white px-2 py-2 text-[#444] hover:bg-[#f5f7fa] disabled:opacity-60 md:px-3"
-        title="Tải bài viết dưới dạng PDF"
+        title="Tải PDF"
       >
         {pdfBusy ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
-        <span className="hidden md:inline">{pdfBusy ? "Đang tạo PDF..." : "Tải PDF"}</span>
+        {!compact && <span className="hidden md:inline">{pdfBusy ? "Đang tạo PDF..." : "Tải PDF"}</span>}
       </button>
       <button
         type="button"
         onClick={printFull}
         className="inline-flex items-center gap-1.5 rounded border border-[#d6dce5] bg-white px-2 py-2 text-[#444] hover:bg-[#f5f7fa] md:px-3"
-        title="In bài viết"
+        title="In"
       >
         <Printer size={16} />
-        <span className="hidden md:inline">In</span>
+        {!compact && <span className="hidden md:inline">In</span>}
       </button>
     </div>
   );

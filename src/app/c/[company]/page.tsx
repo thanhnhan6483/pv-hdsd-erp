@@ -4,6 +4,7 @@ import { BookOpen, ChevronRight, FileText, FolderOpen } from "lucide-react";
 import { getCompanyBundleBySlug } from "@/lib/data/server";
 import type { GroupNode, ArticleNode, MenuNode } from "@/lib/data/types";
 import { flattenArticles } from "@/lib/data/menu-utils";
+import { ArticleActions } from "@/components/doc/article-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -28,12 +29,15 @@ export default async function CompanyIndexPage({ params }: { params: Promise<{ c
     <main className="min-w-0 h-full flex-1 overflow-y-auto">
       <div className="border-b border-[#d6dce5] bg-[#f8fafc] px-4 py-4 md:px-6">
         <div className="mx-auto max-w-5xl text-center">
-          <h1 className="text-xl font-semibold text-[#1a1a1a] md:text-2xl">TÀI LIỆU HƯỚNG DẪN SỬ DỤNG PHẦN MỀM</h1>
+          <h1 className="text-xl font-semibold text-[#1565c0] md:text-2xl">TÀI LIỆU HƯỚNG DẪN SỬ DỤNG PHẦN MỀM</h1>
         </div>
       </div>
 
       <div className="mx-auto max-w-5xl px-4 py-5 md:px-6">
-        <h2 className="mb-4 text-[15px] font-semibold uppercase tracking-wide text-[#5f6b7a]">Mục lục</h2>
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <h2 className="text-xl font-semibold uppercase tracking-wide text-[#1a1a1a]">Mục lục</h2>
+          <ArticleActions compact />
+        </div>
 
         <div className="space-y-4">
           {menu.items.filter((n) => !n.hidden && n.type === "group").map((node) => (

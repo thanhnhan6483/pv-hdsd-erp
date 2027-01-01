@@ -62,9 +62,11 @@ export default function MenusAdminPage() {
     });
   };
 
-  const openAddGroup = (parentId: string | null) => { setModal({ mode: "add-group", parentId }); setTitle(""); setSlug(""); setTargetParentId(parentId || ""); setMsg(""); };
-  const openAddArticle = (parentId: string | null) => { setModal({ mode: "add-article", parentId }); setTitle(""); setSlug(""); setTargetParentId(parentId || ""); setMsg(""); };
-  const openEdit = (parentId: string | null, node: MenuNode) => { setModal({ mode: "edit", parentId, node }); setTitle(node.title); setSlug(node.slug); setTargetParentId(parentId || ""); setMsg(""); };
+  const [slugManuallyEdited, setSlugManuallyEdited] = useState(false);
+
+  const openAddGroup = (parentId: string | null) => { setModal({ mode: "add-group", parentId }); setTitle(""); setSlug(""); setSlugManuallyEdited(false); setTargetParentId(parentId || ""); setMsg(""); };
+  const openAddArticle = (parentId: string | null) => { setModal({ mode: "add-article", parentId }); setTitle(""); setSlug(""); setSlugManuallyEdited(false); setTargetParentId(parentId || ""); setMsg(""); };
+  const openEdit = (parentId: string | null, node: MenuNode) => { setModal({ mode: "edit", parentId, node }); setTitle(node.title); setSlug(node.slug); setSlugManuallyEdited(false); setTargetParentId(parentId || ""); setMsg(""); };
 
   const submitModal = async () => {
     if (!menu) return;
@@ -296,11 +298,11 @@ export default function MenusAdminPage() {
               )}
               <label className="block text-sm">
                 <span className="mb-1 block font-medium">Tiêu đề</span>
-                <input value={title} onChange={(e) => { setTitle(e.target.value); if (modal.mode !== 'edit') setSlug(slugify(e.target.value)); }} className="w-full rounded border border-[#d6dce5] px-3 py-2 outline-none focus:border-[#1565c0]" />
+                <input value={title} onChange={(e) => { setTitle(e.target.value); if (!slugManuallyEdited) setSlug(slugify(e.target.value)); }} className="w-full rounded border border-[#d6dce5] px-3 py-2 outline-none focus:border-[#1565c0]" />
               </label>
               <label className="block text-sm">
                 <span className="mb-1 block font-medium">Slug</span>
-                <input value={slug} onChange={(e) => setSlug(e.target.value)} className="w-full rounded border border-[#d6dce5] px-3 py-2 outline-none focus:border-[#1565c0]" />
+                <input value={slug} onChange={(e) => { setSlug(e.target.value); setSlugManuallyEdited(true); }} className="w-full rounded border border-[#d6dce5] px-3 py-2 outline-none focus:border-[#1565c0]" />
               </label>
               {modal.mode === 'add-article' && <p className="text-xs text-[#7a8694]">Một bài viết nháp sẽ được tạo tự động và gắn vào chuyên mục đã chọn. Sau khi lưu, bấm <b>Soạn nội dung</b> để viết bài.</p>}
             </div>

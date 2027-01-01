@@ -52,8 +52,8 @@ export default async function ArticlePage({ params }: { params: Promise<{ compan
       {/* Header cố định */}
       <div className="shrink-0 border-b border-[#d6dce5] px-4 py-3 lg:px-10 lg:py-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <h1 className="text-xl font-semibold leading-tight text-[#1a1a1a] lg:text-3xl">{article.title}</h1>
-          <div className="no-print"><ArticleActions /></div>
+          <h1 className="text-xl font-semibold leading-tight text-[#1a1a1a] lg:text-[26px]">{article.title}</h1>
+          <div className="no-print"><ArticleActions compact /></div>
         </div>
       </div>
 

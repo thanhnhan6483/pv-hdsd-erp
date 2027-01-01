@@ -13,13 +13,14 @@ export default async function Home() {
       <header className="border-b border-[#d6dce5] bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded bg-[#1565c0] font-bold text-white">ERP</div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/logo-pv.png" alt="Phương Việt" className="h-10 w-10 rounded object-contain" />
             <div>
               <div className="text-xl font-semibold leading-tight text-[#1565c0]">TÀI LIỆU HDSD PHẦN MỀM</div>
               <div className="text-sm text-[#5f6b7a]">Hướng dẫn sử dụng phần mềm</div>
             </div>
           </div>
-          <Link href="/admin" className="text-[15px] text-[#5f6b7a] hover:text-[#1565c0] hover:no-underline">Quản trị</Link>
+          <Link href="/admin" className="inline-flex items-center gap-2 rounded-md bg-[#1565c0] px-4 py-2 text-sm font-medium text-white hover:bg-[#1976d2] hover:no-underline">Quản trị</Link>
         </div>
       </header>
 
@@ -32,8 +33,10 @@ export default async function Home() {
               className="group rounded-lg border border-[#d6dce5] bg-white p-5 hover:border-[#9fc2ea] hover:no-underline hover:shadow-sm"
             >
               <div className="flex items-start gap-4">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-[#eef4fb] text-[#1565c0]">
-                  <Building2 size={24} />
+                <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-md bg-[#eef4fb] text-[#1565c0]">
+                  {c.logo
+                    ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={c.logo} alt={`Logo ${c.name}`} className="h-full w-full object-contain" />
+                    : <Building2 size={36} />}
                 </div>
                 <div className="min-w-0 flex-1">
                   <h2 className="text-xl font-semibold text-[#1a1a1a] group-hover:text-[#1565c0]">{c.name}</h2>
@@ -51,7 +54,7 @@ export default async function Home() {
 
         {companies.length === 0 && (
           <div className="mt-10 rounded-lg border border-dashed border-[#d6dce5] bg-white p-10 text-center text-[17px] text-[#5f6b7a]">
-            Chưa có công ty nào. Vào <Link href="/admin/companies" className="text-[#1565c0] underline">Quản trị</Link> để thêm công ty.
+            Chưa có đơn vị nào. Vào <Link href="/admin/companies" className="text-[#1565c0] underline">Quản trị</Link> để thêm đơn vị.
           </div>
         )}
       </main>

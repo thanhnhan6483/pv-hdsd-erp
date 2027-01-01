@@ -42,16 +42,18 @@ function LoginForm() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#f7f9fb] px-4">
       <div className="w-full max-w-sm rounded-lg border border-[#d6dce5] bg-white p-6">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded bg-[#1565c0] font-bold text-white">ERP</div>
-          <div>
-            <div className="text-[15px] font-semibold leading-tight text-[#1565c0]">TÀI LIỆU HDSD PHẦN MỀM</div>
-            <div className="text-[13px] text-[#5f6b7a]">Hướng dẫn sử dụng phần mềm</div>
-          </div>
+        <div className="flex flex-col items-center gap-2 text-center">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo-pv.png" alt="Phương Việt" className="h-20 w-20 rounded object-contain" />
+          <div className="text-[15px] font-semibold leading-tight text-[#1565c0]">TÀI LIỆU HDSD PHẦN MỀM</div>
+          <div className="text-[13px] text-[#5f6b7a]">Hướng dẫn sử dụng phần mềm</div>
         </div>
 
         <h1 className="mt-6 text-lg font-semibold text-[#1a1a1a]">Đăng nhập để tiếp tục</h1>
-        <p className="mt-1 text-sm text-[#5f6b7a]">Nhập mật khẩu được cấp để xem tài liệu và vào khu vực quản trị.</p>
+        <p className="mt-1 text-sm text-[#5f6b7a]">Nhập tài khoản quản trị để xem tài liệu và vào khu vực quản trị.</p>
+        {process.env.NODE_ENV === "development" && (
+          <p className="mt-2 text-xs text-[#7a8694]">Tài khoản cục bộ mặc định: admin / admin123</p>
+        )}
 
         <form onSubmit={submit} className="mt-5 space-y-3">
           <label className="block text-sm">

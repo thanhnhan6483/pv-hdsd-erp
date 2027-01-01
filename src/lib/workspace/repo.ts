@@ -48,6 +48,26 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   return json as T;
 }
 
+export interface AppSettings {
+  maxUploadMb: number;
+  autoPruneMedia: boolean;
+  allowedAttachmentExt: string;
+}
+
+// Settings
+export async function getSettings(): Promise<AppSettings> {
+  const data = await apiFetch<{ settings: AppSettings }>("/admin/settings");
+  return data.settings;
+}
+
+export async function saveSettings(settings: AppSettings): Promise<AppSettings> {
+  const data = await apiFetch<{ settings: AppSettings }>("/admin/settings", {
+    method: "PUT",
+    body: JSON.stringify(settings),
+  });
+  return data.settings;
+}
+
 // Dashboard
 export async function getDashboardStats(): Promise<DashboardStats> {
   return apiFetch<DashboardStats>("/admin/dashboard");
@@ -85,6 +105,16 @@ export async function upsertCompany(company: Company, isNew = false): Promise<Co
 
 export async function deleteCompany(id: string): Promise<void> {
   await apiFetch(`/admin/companies/${encodeURIComponent(id)}`, { method: "DELETE" });
+}
+
+export async function uploadCompanyLogo(companyId: string, file: File): Promise<Company> {
+  const form = new FormData();
+  form.append("file", file);
+  const data = await apiFetch<{ company: Company }>(`/admin/companies/${encodeURIComponent(companyId)}/logo`, {
+    method: "POST",
+    body: form,
+  });
+  return data.company;
 }
 
 // Menus
@@ -243,7 +273,7 @@ export async function reseedBackend(): Promise<{ companies: number; articles: nu
 
 // Local helpers
 export function newCompany(partial: Partial<Company>): Company {
-  const name = partial.name || "Công ty mới";
+  const name = partial.name || "đơn vị mới";
   const id = partial.id || slugify(name) || uid("c");
   return {
     id,

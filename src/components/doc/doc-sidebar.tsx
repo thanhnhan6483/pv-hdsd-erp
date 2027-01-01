@@ -11,11 +11,17 @@ import type { MenuData } from "@/lib/data/types";
 export function DocSidebar({
   companySlug,
   companyName,
+  companyLogo,
   menu,
+  mobileDrawer = false,
+  onMobileClose,
 }: {
   companySlug: string;
   companyName: string;
+  companyLogo?: string;
   menu: MenuData;
+  mobileDrawer?: boolean;
+  onMobileClose?: () => void;
 }) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
@@ -42,32 +48,42 @@ export function DocSidebar({
     return null;
   };
 
+  const logoSrc = companyLogo || "/logo-pv.png";
+
   return (
-    <aside className={`no-print shrink-0 border-r border-[#d6dce5] bg-[#fafbfc] ${collapsed ? "w-[70px]" : "w-[25%] min-w-[240px]"} flex flex-col transition-none`}>
+    <aside className={`no-print shrink-0 border-r border-[#d6dce5] bg-[#fafbfc] ${mobileDrawer ? "flex h-full w-full flex-col overflow-y-auto" : `${collapsed ? "w-[100px]" : "w-[25%] min-w-[240px]"} flex flex-col overflow-hidden transition-none`}`}>
       <div className="flex h-14 items-center justify-between border-b border-[#d6dce5] px-3">
-        {!collapsed ? (
+        {(!collapsed || mobileDrawer) ? (
           <Link href={`/c/${companySlug}`} className="flex min-w-0 items-center gap-2 hover:no-underline">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded bg-[#1565c0] text-sm font-bold text-white">ERP</div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={logoSrc} alt="Logo đơn vị" className="h-9 w-9 shrink-0 rounded object-contain" />
             <div className="min-w-0">
               <div className="truncate text-[13px] font-semibold leading-tight text-[#1565c0]">TÀI LIỆU HƯỚNG DẪN SỬ DỤNG PHẦN MỀM</div>
               <div className="truncate text-xs leading-tight text-[#5f6b7a]">{companyName}</div>
             </div>
           </Link>
         ) : (
-          <div className="flex h-9 w-9 items-center justify-center rounded bg-[#1565c0] text-sm font-bold text-white">ERP</div>
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img src={logoSrc} alt="Logo đơn vị" className="h-9 w-9 shrink-0 rounded object-contain" />
         )}
-        <button
-          type="button"
-          onClick={() => setCollapsed((v) => !v)}
-          className="ml-auto rounded p-1.5 text-[#5f6b7a] hover:bg-[#eef2f6] hover:text-[#1565c0]"
-          aria-label={collapsed ? "Mở menu" : "Thu gọn menu"}
-          title={collapsed ? "Mở menu" : "Thu gọn menu"}
-        >
-          {collapsed ? <PanelLeftOpen size={20} /> : <PanelLeftClose size={20} />}
-        </button>
+        {mobileDrawer ? (
+          <button type="button" onClick={onMobileClose} className="ml-auto rounded p-1.5 text-[#5f6b7a] hover:bg-[#eef2f6]" aria-label="Đóng menu">
+            <X size={20} />
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setCollapsed((v) => !v)}
+            className="ml-auto rounded p-1.5 text-[#5f6b7a] hover:bg-[#eef2f6] hover:text-[#1565c0]"
+            aria-label={collapsed ? "Mở menu" : "Thu gọn menu"}
+            title={collapsed ? "Mở menu" : "Thu gọn menu"}
+          >
+            {collapsed ? <PanelLeftOpen size={20} /> : <PanelLeftClose size={20} />}
+          </button>
+        )}
       </div>
 
-      {!collapsed && (
+      {(!collapsed || mobileDrawer) && (
         <>
           <div className="border-b border-[#d6dce5] p-3">
             <div className="relative">
@@ -113,7 +129,7 @@ export function DocSidebar({
         </>
       )}
 
-      {collapsed && (
+      {collapsed && !mobileDrawer && (
         <nav className="flex flex-1 flex-col items-center gap-1 overflow-y-auto py-3">
           {menu.items.filter((n) => !n.hidden).map((node) => (
             <CollapsedNode key={node.id} node={node} companySlug={companySlug} pathname={pathname} parentPath="" hrefForNode={hrefForNode} />

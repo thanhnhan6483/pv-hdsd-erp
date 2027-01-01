@@ -25,14 +25,14 @@ export default async function CompanyIndexPage({ params }: { params: Promise<{ c
   const flat = flattenArticles(menu, company.slug);
 
   return (
-    <main className="min-w-0 flex-1">
-      <div className="border-b border-[#d6dce5] bg-[#f8fafc] px-6 py-4">
+    <main className="min-w-0 h-full flex-1 overflow-y-auto">
+      <div className="border-b border-[#d6dce5] bg-[#f8fafc] px-4 py-4 md:px-6">
         <div className="mx-auto max-w-5xl text-center">
-          <h1 className="text-2xl font-semibold text-[#1a1a1a]">TÀI LIỆU HƯỚNG DẪN SỬ DỤNG PHẦN MỀM</h1>
+          <h1 className="text-xl font-semibold text-[#1a1a1a] md:text-2xl">TÀI LIỆU HƯỚNG DẪN SỬ DỤNG PHẦN MỀM</h1>
         </div>
       </div>
 
-      <div className="mx-auto max-w-5xl px-6 py-5">
+      <div className="mx-auto max-w-5xl px-4 py-5 md:px-6">
         <h2 className="mb-4 text-[15px] font-semibold uppercase tracking-wide text-[#5f6b7a]">Mục lục</h2>
 
         <div className="space-y-4">

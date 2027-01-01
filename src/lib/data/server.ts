@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import { getLaravelApiUrl } from "@/lib/auth";
+import { readCompanies, readCompanyArticles, readCompanyMenu } from "@/lib/local-store";
 import type { Article, Company, MenuData } from "./types";
 
 interface PublicCompanyBundle {
@@ -9,34 +9,30 @@ interface PublicCompanyBundle {
   articles: Article[];
 }
 
-async function fetchJson<T>(url: string): Promise<T | null> {
-  try {
-    const res = await fetch(url, {
-      headers: { Accept: "application/json" },
-      cache: "no-store",
-    });
-    if (!res.ok) return null;
-    return (await res.json()) as T;
-  } catch (e) {
-    console.error("Laravel API fetch error:", url, e);
-    return null;
-  }
+async function findCompany(idOrSlug: string): Promise<Company | undefined> {
+  const companies = await readCompanies();
+  return companies.find((company) => company.id === idOrSlug || company.slug === idOrSlug);
 }
 
 const getCompanyBundleCached = cache(async (slug: string): Promise<PublicCompanyBundle | null> => {
-  return fetchJson<PublicCompanyBundle>(
-    `${getLaravelApiUrl()}/api/public/companies/${encodeURIComponent(slug)}`,
-  );
+  const company = await findCompany(slug);
+  if (!company || company.status !== "active") return null;
+  const [menu, articles] = await Promise.all([
+    readCompanyMenu(company.id),
+    readCompanyArticles(company.id),
+  ]);
+  return {
+    company,
+    menu: menu ?? { companyId: company.id, items: [] },
+    articles,
+  };
 });
 
-export const getCompanies = cache(async (): Promise<Company[]> => {
-  const data = await fetchJson<{ companies: Company[] }>(`${getLaravelApiUrl()}/api/public/companies`);
-  return (data?.companies || []).sort((a, b) => a.order - b.order);
-});
+export const getCompanies = cache(async (): Promise<Company[]> => readCompanies());
 
 export async function getCompanyBySlug(slug: string): Promise<Company | undefined> {
-  const bundle = await getCompanyBundleCached(slug);
-  return bundle?.company;
+  const company = await findCompany(slug);
+  return company?.status === "active" ? company : undefined;
 }
 
 export async function getCompanyBundleBySlug(slug: string): Promise<PublicCompanyBundle | null> {
@@ -44,17 +40,17 @@ export async function getCompanyBundleBySlug(slug: string): Promise<PublicCompan
 }
 
 export async function getMenu(companySlugOrId: string): Promise<MenuData> {
-  const bundle = await getCompanyBundleCached(companySlugOrId);
-  if (bundle?.menu) return bundle.menu;
-  return { companyId: companySlugOrId, items: [] };
+  const company = await findCompany(companySlugOrId);
+  if (!company) return { companyId: companySlugOrId, items: [] };
+  return (await readCompanyMenu(company.id)) ?? { companyId: company.id, items: [] };
 }
 
 export async function getArticles(companySlugOrId: string): Promise<Article[]> {
-  const bundle = await getCompanyBundleCached(companySlugOrId);
-  return bundle?.articles || [];
+  const company = await findCompany(companySlugOrId);
+  return company ? readCompanyArticles(company.id) : [];
 }
 
 export async function getAllCompanySlugs(): Promise<string[]> {
   const companies = await getCompanies();
-  return companies.filter((c) => c.status === "active").map((c) => c.slug);
+  return companies.filter((company) => company.status === "active").map((company) => company.slug);
 }

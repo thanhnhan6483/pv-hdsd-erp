@@ -1,21 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
-import { AUTH_COOKIE, isValidSanctumTokenFormat } from "@/lib/auth";
+import { AUTH_COOKIE, isValidLocalTokenFormat } from "@/lib/auth";
 
-export async function middleware(req: NextRequest) {
+export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
-  // Trang login, API đăng nhập, ảnh/file đính kèm và trang xem tài liệu công khai luôn được phép.
   if (
     pathname === "/login" ||
     pathname.startsWith("/api/auth/") ||
     pathname.startsWith("/c/") ||
-    pathname.startsWith("/uploads/")
+    pathname.startsWith("/uploads/") ||
+    pathname.match(/\.(png|jpg|jpeg|gif|webp|svg|ico|woff2?|ttf|otf)$/)
   ) {
     return NextResponse.next();
   }
 
   const token = req.cookies.get(AUTH_COOKIE)?.value;
-  if (isValidSanctumTokenFormat(token)) {
+  if (isValidLocalTokenFormat(token)) {
     return NextResponse.next();
   }
 
@@ -29,5 +29,5 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|logo-pv\\.png|uploads/).*)"],
 };

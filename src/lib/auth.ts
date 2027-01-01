@@ -1,13 +1,9 @@
-// Helpers cho xác thực giữa Next.js và Laravel Sanctum API.
+// Helpers cho xác thực phiên quản trị cục bộ.
 
 export const AUTH_COOKIE = "hdsd_auth";
 const MAX_AGE_SECONDS = 7 * 24 * 60 * 60; // 7 ngày
 
-export function getLaravelApiUrl(): string {
-  return (process.env.LARAVEL_API_URL || "http://127.0.0.1:8000").replace(/\/+$/, "");
-}
-
-export function isValidSanctumTokenFormat(token: string | undefined | null): boolean {
+export function isValidLocalTokenFormat(token: string | undefined | null): boolean {
   if (!token) return false;
   return /^\d+\|[A-Za-z0-9_-]{20,}$/.test(token.trim());
 }

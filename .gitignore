@@ -40,3 +40,10 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local JSON data and local admin session
+/data/local/
+/data/.local-session.json
+
+# user-uploaded local media (tracked seed media remains tracked)
+/public/uploads/

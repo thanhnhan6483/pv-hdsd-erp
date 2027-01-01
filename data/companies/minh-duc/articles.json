@@ -20,7 +20,7 @@
             "content": [
               {
                 "type": "text",
-                "text": "Hướng dẫn tạo đơn hàng bán hàng trong phân hệ Bán hàng của Công ty Minh Đức."
+                "text": "Hướng dẫn tạo đơn hàng bán hàng trong phân hệ Bán hàng của đơn vị Minh Đức."
               }
             ]
           },
@@ -983,7 +983,7 @@
             "content": [
               {
                 "type": "text",
-                "text": "Màn hình Danh sách lệnh sản xuất cho phép theo dõi toàn bộ lệnh sản xuất trong Công ty Minh Đức."
+                "text": "Màn hình Danh sách lệnh sản xuất cho phép theo dõi toàn bộ lệnh sản xuất trong đơn vị Minh Đức."
               }
             ]
           },
@@ -1245,7 +1245,7 @@
             "content": [
               {
                 "type": "text",
-                "text": "Hướng dẫn lập lệnh sản xuất theo lô cho Công ty Minh Đức."
+                "text": "Hướng dẫn lập lệnh sản xuất theo lô cho đơn vị Minh Đức."
               }
             ]
           },

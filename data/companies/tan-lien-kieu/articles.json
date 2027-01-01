@@ -33,7 +33,7 @@
       "menuId": "tlk-mua-hang",
       "title": "Tạo đơn hàng",
       "slug": "tao-don-hang",
-      "description": "Hướng dẫn tạo đơn hàng mua hàng cho Công ty Tân Liên Kiều.",
+      "description": "Hướng dẫn tạo đơn hàng mua hàng cho đơn vị Tân Liên Kiều.",
       "status": "published",
       "order": 1,
       "images": [
@@ -53,7 +53,7 @@
             "content": [
               {
                 "type": "text",
-                "text": "Tài liệu hướng dẫn tạo đơn hàng mua hàng tại Công ty Tân Liên Kiều."
+                "text": "Tài liệu hướng dẫn tạo đơn hàng mua hàng tại đơn vị Tân Liên Kiều."
               }
             ]
           },

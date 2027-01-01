@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Save, ArrowLeft, Eye, EyeOff, ImagePlus, Paperclip, Trash2, RotateCcw } from "lucide-react";
+import { Save, ArrowLeft, Eye, EyeOff, ImagePlus, Paperclip, Trash2, RotateCcw, ExternalLink } from "lucide-react";
 
 import { useEditor, EditorContent } from "@tiptap/react";
 import {
@@ -14,6 +14,7 @@ import {
   saveMenu,
   uploadMedia,
   deleteMediaByPath,
+  getSettings,
 } from "@/lib/workspace/repo";
 
 import type { Company, Article, MenuData, GroupNode, MenuNode, ArticleNode } from "@/lib/data/types";
@@ -21,6 +22,7 @@ import { getExtensions } from "@/lib/editor/extensions";
 import { DEFAULT_TIPTAP_DOC, sanitizeTiptapContent } from "@/lib/editor/sanitize";
 import { slugify, nowIso, uid } from "@/lib/utils";
 import { generateHTML } from "@tiptap/html";
+import { flattenArticles } from "@/lib/data/menu-utils";
 
 interface LocalDraftBackup {
   article: Article;
@@ -138,9 +140,10 @@ export default function ArticleEditorPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [maxUploadMb, setMaxUploadMb] = useState(20);
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
-  const [preview, setPreview] = useState(false);
+
   const [editorReady, setEditorReady] = useState(false);
   const [contentLoadError, setContentLoadError] = useState("");
   const [dirty, setDirty] = useState(false);
@@ -164,6 +167,10 @@ export default function ArticleEditorPage() {
       }
     },
   });
+
+  useEffect(() => {
+    getSettings().then((s) => setMaxUploadMb(s.maxUploadMb)).catch(() => {});
+  }, []);
 
   useEffect(() => {
     editorReadyRef.current = editorReady;
@@ -349,7 +356,7 @@ export default function ArticleEditorPage() {
       return;
     }
     if (!article.companyId) {
-      setErr("Vui lòng chọn công ty.");
+      setErr("Vui lòng chọn đơn vị.");
       setMsg("");
       return;
     }
@@ -361,7 +368,7 @@ export default function ArticleEditorPage() {
     try {
       const content = sanitizeTiptapContent(editor.getJSON());
 
-      // Thu thập các ảnh còn xuất hiện trong nội dung để giữ lại; ảnh thừa sẽ được Laravel tự động dọn.
+      // Thu thập các ảnh còn xuất hiện trong nội dung để giữ lại; ảnh thừa sẽ được dọn khỏi kho cục bộ.
       const keepPaths = new Set<string>();
       const collectImagePaths = (node: any) => {
         if (!node || typeof node !== "object") return;
@@ -494,7 +501,12 @@ export default function ArticleEditorPage() {
   const insertImageFile = async (file: File) => {
     if (!article || !editor) return;
     if (!article.companyId) {
-      setErr("Vui lòng chọn công ty trước khi tải ảnh lên.");
+      setErr("Vui lòng chọn đơn vị trước khi tải ảnh lên.");
+      return;
+    }
+    if (file.size > maxUploadMb * 1024 * 1024) {
+      setErr(`File "${file.name}" vượt quá dung lượng tối đa ${maxUploadMb} MB.`);
+      setMsg("");
       return;
     }
     setUploading(true);
@@ -547,12 +559,11 @@ export default function ArticleEditorPage() {
   const insertAttachmentFile = async (file: File) => {
     if (!article) return;
     if (!article.companyId) {
-      setErr("Vui lòng chọn công ty trước khi tải file lên.");
+      setErr("Vui lòng chọn đơn vị trước khi tải file lên.");
       return;
     }
-    const ok = /\.(pdf|docx?|xlsx?|pptx?|zip)$/i.test(file.name);
-    if (!ok) {
-      setErr(`Định dạng không hỗ trợ: ${file.name}. Hỗ trợ PDF, Word, Excel, PowerPoint hoặc ZIP.`);
+    if (file.size > maxUploadMb * 1024 * 1024) {
+      setErr(`File "${file.name}" vượt quá dung lượng tối đa ${maxUploadMb} MB.`);
       setMsg("");
       return;
     }
@@ -617,16 +628,30 @@ export default function ArticleEditorPage() {
     );
   }
 
-  const previewHtml = (() => {
-    try {
-      const raw = sanitizeTiptapContent(editor?.getJSON());
-      return generateHTML(raw as any, getExtensions() as any);
-    } catch {
-      return "<p>(Không thể render xem trước)</p>";
-    }
-  })();
-
   const saveDisabled = saving || uploading || !editorReady || !!contentLoadError;
+
+  const handlePreview = () => {
+    if (!article) return;
+    const company = companies.find((c) => c.id === article.companyId);
+    const companySlug = company?.slug || article.companyId;
+    const menu = menus[article.companyId];
+    if (!menu) {
+      window.open(`/c/${companySlug}`, "_blank", "noopener,noreferrer");
+      return;
+    }
+    const flat = flattenArticles(menu, companySlug);
+    const ref = flat.find((f) => f.articleId === article.id);
+    if (ref?.path) {
+      window.open(ref.path, "_blank", "noopener,noreferrer");
+      return;
+    }
+    // Fallback: build from slug (works for root-level article menus)
+    if (article.slug) {
+      window.open(`/c/${companySlug}/${article.slug}`, "_blank", "noopener,noreferrer");
+      return;
+    }
+    window.open(`/c/${companySlug}`, "_blank", "noopener,noreferrer");
+  };
 
   return (
     <div>
@@ -645,22 +670,22 @@ export default function ArticleEditorPage() {
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => setPreview((p) => !p)} className="inline-flex items-center gap-2 rounded border border-[#d6dce5] bg-white px-3 py-2 text-sm hover:bg-[#f5f7fa]">
-            <Eye size={15} /> {preview ? "Soạn thảo" : "Xem trước"}
+          <button type="button" onClick={handlePreview} className="inline-flex items-center gap-2 rounded border border-[#d6dce5] bg-white px-3 py-2 text-sm hover:bg-[#f5f7fa]">
+            <ExternalLink size={15} /> Xem trước
           </button>
-          <button type="button" disabled={saveDisabled} onClick={() => handleSave("draft")} className="inline-flex items-center gap-2 rounded border border-[#d6dce5] bg-white px-3 py-2 text-sm hover:bg-[#f5f7fa] disabled:opacity-60">
-            <Save size={15} /> {saving ? "Đang lưu..." : "Lưu nháp"}
-          </button>
+
           <button
             type="button"
             disabled={saveDisabled}
-            onClick={() => handleSave("hidden")}
+            onClick={() => handleSave(article.status === "hidden" ? "published" : "hidden")}
             className={`inline-flex items-center gap-2 rounded border px-3 py-2 text-sm disabled:opacity-60 ${article.status === "hidden" ? "border-[#b0bac5] bg-[#eef2f6] font-medium text-[#333]" : "border-[#d6dce5] bg-white text-[#555] hover:bg-[#f5f7fa]"}`}
           >
-            <EyeOff size={15} /> {saving ? "Đang lưu..." : "Lưu ẩn"}
+            {article.status === "hidden" ? <Eye size={15} /> : <EyeOff size={15} />}
+            {saving ? "Đang lưu..." : article.status === "hidden" ? "Hiển thị bài viết" : "Ẩn bài viết"}
           </button>
-          <button type="button" disabled={saveDisabled} onClick={() => handleSave("published")} className="inline-flex items-center gap-2 rounded bg-[#2e7d32] px-4 py-2 text-sm font-medium text-white hover:bg-[#256628] disabled:opacity-60">
-            <Save size={15} /> {saving ? "Đang lưu..." : "Xuất bản"}
+
+          <button type="button" disabled={saveDisabled} onClick={() => handleSave("published")} className="inline-flex items-center gap-2 rounded bg-[#1565c0] px-4 py-2 text-sm font-medium text-white hover:bg-[#1976d2] disabled:opacity-60">
+            <Save size={15} /> {saving ? "Đang lưu..." : "Lưu"}
           </button>
         </div>
       </div>
@@ -707,34 +732,25 @@ export default function ArticleEditorPage() {
               </label>
             </div>
 
-            {!preview ? (
-              <>
-                <EditorToolbar editor={editor} onInsertImage={() => fileRef.current?.click()} />
-                <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={onPickImage} />
-                <div className="border-b border-[#eef2f6] bg-[#f8fbff] px-4 py-2 text-xs text-[#5f6b7a]">
-                  Có thể dán ảnh từ clipboard (Ctrl+V) hoặc kéo thả ảnh vào editor. Ảnh sẽ được tải thẳng lên Laravel Storage.
-                </div>
-                <div
-                  className="min-h-[420px]"
-                  onPasteCapture={handlePaste}
-                  onDropCapture={handleDrop}
-                  onDragOver={(e) => {
-                    if (Array.from(e.dataTransfer.items || []).some((i) => i.kind === "file" && i.type.startsWith("image/"))) {
-                      e.preventDefault();
-                    }
-                  }}
-                >
-                  <EditorContent editor={editor} />
-                </div>
-              </>
-            ) : (
-              <div className="p-5">
-                <div className="mb-3 rounded bg-[#f7f9fb] px-3 py-2 text-xs text-[#5f6b7a]">
-                  Chế độ xem trước (nội dung sẽ hiển thị tương tự trang public sau khi xuất bản).
-                </div>
-                <div className="doc-content" dangerouslySetInnerHTML={{ __html: previewHtml }} />
+            <>
+              <EditorToolbar editor={editor} onInsertImage={() => fileRef.current?.click()} />
+              <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={onPickImage} />
+              <div className="border-b border-[#eef2f6] bg-[#f8fbff] px-4 py-2 text-xs text-[#5f6b7a]">
+                Có thể dán ảnh từ clipboard (Ctrl+V) hoặc kéo thả ảnh vào editor. Ảnh được lưu trong kho cục bộ.
               </div>
-            )}
+              <div
+                className="min-h-[420px]"
+                onPasteCapture={handlePaste}
+                onDropCapture={handleDrop}
+                onDragOver={(e) => {
+                  if (Array.from(e.dataTransfer.items || []).some((i) => i.kind === "file" && i.type.startsWith("image/"))) {
+                    e.preventDefault();
+                  }
+                }}
+              >
+                <EditorContent editor={editor} />
+              </div>
+            </>
           </div>
         </div>
 
@@ -743,9 +759,9 @@ export default function ArticleEditorPage() {
             <h2 className="text-sm font-semibold text-[#1a1a1a]">Thông tin bài viết</h2>
             <div className="mt-3 space-y-3 text-sm">
               <label className="block">
-                <span className="mb-1 block font-medium">Công ty</span>
+                <span className="mb-1 block font-medium">đơn vị</span>
                 <select value={article.companyId} onChange={(e) => update({ companyId: e.target.value, menuId: "" })} className="w-full rounded border border-[#d6dce5] px-3 py-2 outline-none focus:border-[#1565c0]">
-                  <option value="">-- Chọn công ty --</option>
+                  <option value="">-- Chọn đơn vị --</option>
                   {companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
               </label>
@@ -765,18 +781,6 @@ export default function ArticleEditorPage() {
                 <span className="mb-1 block font-medium">Mô tả ngắn</span>
                 <textarea value={article.description} onChange={(e) => update({ description: e.target.value })} rows={3} className="w-full rounded border border-[#d6dce5] px-3 py-2 outline-none focus:border-[#1565c0]" />
               </label>
-              <label className="block">
-                <span className="mb-1 block font-medium">Trạng thái</span>
-                <select value={article.status} onChange={(e) => update({ status: e.target.value as any })} className="w-full rounded border border-[#d6dce5] px-3 py-2 outline-none focus:border-[#1565c0]">
-                  <option value="draft">Bản nháp</option>
-                  <option value="published">Đã xuất bản</option>
-                  <option value="hidden">Ẩn</option>
-                </select>
-              </label>
-              <label className="block">
-                <span className="mb-1 block font-medium">Thứ tự</span>
-                <input type="number" value={article.order} onChange={(e) => update({ order: Number(e.target.value) })} className="w-full rounded border border-[#d6dce5] px-3 py-2 outline-none focus:border-[#1565c0]" />
-              </label>
             </div>
           </div>
 
@@ -789,7 +793,7 @@ export default function ArticleEditorPage() {
             </div>
             <div className="mt-3 space-y-2">
               {(article.images || []).length === 0 && (
-                <div className="text-xs text-[#7a8694]">Chưa có ảnh. Ảnh chèn vào bài sẽ được lưu tại Laravel Storage <code>/uploads/...</code>.</div>
+                <div className="text-xs text-[#7a8694]">Chưa có ảnh. Ảnh chèn vào bài sẽ được lưu trong <code>public/uploads/...</code>.</div>
               )}
               {(article.images || []).map((img) => (
                 <div key={img.path} className="flex items-center gap-2 rounded border border-[#eef2f6] p-2">
@@ -937,12 +941,53 @@ function EditorToolbar({ editor, onInsertImage }: { editor: any; onInsertImage: 
       <button type="button" className={btn(false)} onClick={addYoutube}>YouTube</button>
       <button type="button" className={btn(false)} onClick={() => editor.chain().focus().setHorizontalRule().run()}>HR</button>
       <div className="mx-1 h-5 w-px bg-[#d6dce5]" />
-      <label className="inline-flex items-center gap-1 text-sm text-[#555]">
-        Màu chữ <input type="color" onChange={(e) => editor.chain().focus().setColor(e.target.value).run()} className="h-7 w-8 cursor-pointer border-0 bg-transparent p-0" />
-      </label>
-      <label className="inline-flex items-center gap-1 text-sm text-[#555]">
-        Nền <input type="color" onChange={(e) => editor.chain().focus().toggleHighlight({ color: e.target.value }).run()} className="h-7 w-8 cursor-pointer border-0 bg-transparent p-0" />
-      </label>
+      <div className="inline-flex items-center gap-1 text-sm text-[#555]">
+        <span className="mr-0.5">Màu chữ</span>
+        {[
+          { name: "Mặc định", value: "" },
+          { name: "Đen", value: "#1a1a1a" },
+          { name: "Xám", value: "#666666" },
+          { name: "Đỏ", value: "#d32f2f" },
+          { name: "Cam", value: "#f57c00" },
+          { name: "Xanh lá", value: "#388e3c" },
+          { name: "Xanh dương", value: "#1565c0" },
+          { name: "Tím", value: "#7b1fa2" },
+        ].map((c) => (
+          <button
+            key={c.name}
+            type="button"
+            title={c.name}
+            onClick={() => c.value ? editor.chain().focus().setColor(c.value).run() : editor.chain().focus().unsetColor().run()}
+            className="relative h-5 w-5 rounded border border-[#cfd7e2] hover:scale-110"
+            style={{ backgroundColor: c.value || "#ffffff" }}
+          >
+            {!c.value && <span className="absolute inset-0 flex items-center justify-center text-[10px] leading-none text-[#999]">×</span>}
+          </button>
+        ))}
+      </div>
+      <div className="inline-flex items-center gap-1 text-sm text-[#555]">
+        <span className="mr-0.5">Nền</span>
+        {[
+          { name: "Không nền", value: "" },
+          { name: "Vàng", value: "#fff59d" },
+          { name: "Xanh nhạt", value: "#bbdefb" },
+          { name: "Xanh lá nhạt", value: "#c8e6c9" },
+          { name: "Cam nhạt", value: "#ffe0b2" },
+          { name: "Hồng nhạt", value: "#f8bbd0" },
+          { name: "Xám nhạt", value: "#eeeeee" },
+        ].map((c) => (
+          <button
+            key={c.name}
+            type="button"
+            title={c.name}
+            onClick={() => c.value ? editor.chain().focus().setHighlight({ color: c.value }).run() : editor.chain().focus().unsetHighlight().run()}
+            className="relative h-5 w-5 rounded border border-[#cfd7e2] hover:scale-110"
+            style={{ backgroundColor: c.value || "#ffffff" }}
+          >
+            {!c.value && <span className="absolute inset-0 flex items-center justify-center text-[10px] leading-none text-[#999]">×</span>}
+          </button>
+        ))}
+      </div>
       <button type="button" className={btn(false)} onClick={() => editor.chain().focus().unsetAllMarks().clearNodes().run()}>Xóa định dạng</button>
     </div>
   );

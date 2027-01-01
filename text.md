@@ -23,7 +23,7 @@ Mỗi khách hàng có:
 
 Ví dụ:
 
-Công ty Minh Đức:
+đơn vị Minh Đức:
 - Mục lục
 - Phân hệ Mua hàng
   - Tạo đơn hàng
@@ -42,12 +42,12 @@ Công ty Minh Đức:
   - Tạo hóa đơn
 - Khác
 
-Công ty Tân Liên Kiều:
+đơn vị Tân Liên Kiều:
 - Mục lục
 - Phân hệ Mua hàng
 - Phân hệ Bán hàng
 
-Lưu ý: Menu của từng công ty phải được cấu hình độc lập, không dùng chung danh sách menu cố định.
+Lưu ý: Menu của từng đơn vị phải được cấu hình độc lập, không dùng chung danh sách menu cố định.
 
 ## III. KIẾN TRÚC VÀ CÔNG NGHỆ
 
@@ -83,7 +83,7 @@ Chia giao diện thành 2 khu vực chính:
 
 - Chiều rộng khoảng 280px.
 - Có logo và tên hệ thống HDSD.
-- Hiển thị tên công ty đang truy cập.
+- Hiển thị tên đơn vị đang truy cập.
 - Hiển thị menu dạng cây (Tree Menu).
 - Có thể mở rộng và thu gọn các nhóm menu.
 - Các bài viết nằm bên dưới từng phân hệ.
@@ -105,10 +105,10 @@ Chia giao diện thành 2 khu vực chính:
 
 ### 2. Trang mục lục
 
-Khi người dùng truy cập vào đường dẫn công ty, hiển thị trang mục lục.
+Khi người dùng truy cập vào đường dẫn đơn vị, hiển thị trang mục lục.
 
 Nội dung gồm:
-- Tên công ty.
+- Tên đơn vị.
 - Tiêu đề: HƯỚNG DẪN SỬ DỤNG PHẦN MỀM.
 - Giới thiệu ngắn về tài liệu hướng dẫn.
 - Danh sách các phân hệ.
@@ -143,24 +143,23 @@ Xây dựng một khu vực quản trị nội dung riêng, truy cập thông qu
 
 Giai đoạn đầu chưa cần đăng nhập và phân quyền quản trị.
 
-### 1. Quản lý công ty
-
+### 1. Quản lý đơn vị
 Cho phép:
-- Thêm công ty.
-- Sửa thông tin công ty.
-- Xóa công ty.
-- Đặt tên công ty.
-- Khai báo mã công ty (slug).
-- Mô tả công ty.
+- Thêm đơn vị.
+- Sửa thông tin đơn vị.
+- Xóa đơn vị.
+- Đặt tên đơn vị.
+- Khai báo mã đơn vị (slug).
+- Mô tả đơn vị.
 - Bật/tắt trạng thái hiển thị.
 
 Ví dụ:
-- Công ty Minh Đức: minh-duc.
-- Công ty Tân Liên Kiều: tan-lien-kieu.
+- đơn vị Minh Đức: minh-duc.
+- đơn vị Tân Liên Kiều: tan-lien-kieu.
 
 ### 2. Quản lý menu
 
-Cho phép quản trị menu riêng cho từng công ty.
+Cho phép quản trị menu riêng cho từng đơn vị.
 
 Các chức năng:
 - Thêm nhóm menu.
@@ -174,7 +173,7 @@ Các chức năng:
 
 Ví dụ:
 
-Công ty Minh Đức
+đơn vị Minh Đức
 - Mục lục
 - Phân hệ Mua hàng
   - Tạo đơn hàng
@@ -183,12 +182,12 @@ Công ty Minh Đức
   - Danh sách lệnh sản xuất
   - Lập lệnh theo Lô
 
-Công ty Tân Liên Kiều
+đơn vị Tân Liên Kiều
 - Mục lục
 - Phân hệ Mua hàng
 - Phân hệ Bán hàng
 
-Mỗi công ty có cấu trúc menu hoàn toàn độc lập.
+Mỗi đơn vị có cấu trúc menu hoàn toàn độc lập.
 
 ### 3. Quản lý bài viết
 
@@ -204,7 +203,7 @@ Xây dựng trang quản trị bài viết với các chức năng:
 - Lưu bản nháp.
 - Xuất bản bài viết.
 - Ẩn bài viết.
-- Chọn công ty.
+- Chọn đơn vị.
 - Chọn nhóm menu chứa bài viết.
 - Nhập tiêu đề bài viết.
 - Nhập mô tả ngắn.
@@ -333,13 +332,13 @@ Thiết kế định tuyến như sau:
 Trang chủ:
 / 
 
-Công ty Minh Đức:
+đơn vị Minh Đức:
 /c/minh-duc
 
 Bài viết Minh Đức:
 /c/minh-duc/mua-hang/tao-don-hang
 
-Công ty Tân Liên Kiều:
+đơn vị Tân Liên Kiều:
 /c/tan-lien-kieu
 
 Bài viết Tân Liên Kiều:
@@ -347,21 +346,21 @@ Bài viết Tân Liên Kiều:
 
 Yêu cầu:
 
-1. Khi khách hàng truy cập đường dẫn /c/minh-duc, hệ thống chỉ tải dữ liệu của Công ty Minh Đức.
+1. Khi khách hàng truy cập đường dẫn /c/minh-duc, hệ thống chỉ tải dữ liệu của đơn vị Minh Đức.
 2. Menu chỉ hiển thị các phân hệ của Minh Đức.
 3. Không hiển thị menu hoặc bài viết của Tân Liên Kiều.
 4. Khi truy cập đường dẫn không tồn tại, hiển thị trang 404 phù hợp.
-5. Không cho phép truy cập bài viết thuộc công ty khác thông qua việc thay đổi slug.
-6. Tự động xác định công ty từ URL.
-7. Các trang bài viết phải giữ nguyên giao diện và menu của công ty tương ứng.
+5. Không cho phép truy cập bài viết thuộc đơn vị khác thông qua việc thay đổi slug.
+6. Tự động xác định đơn vị từ URL.
+7. Các trang bài viết phải giữ nguyên giao diện và menu của đơn vị tương ứng.
 
-Lưu ý về bảo mật: Giai đoạn này chưa có đăng nhập và xác thực. Việc tách dữ liệu theo URL chỉ là phân tách giao diện, không phải cơ chế bảo mật dữ liệu tuyệt đối. Không được tuyên bố dữ liệu đã được bảo vệ khỏi người biết đường dẫn file JSON hoặc URL tài nguyên công khai. Kiến trúc phải sẵn sàng bổ sung xác thực và phân quyền theo công ty sau này.
+Lưu ý về bảo mật: Giai đoạn này chưa có đăng nhập và xác thực. Việc tách dữ liệu theo URL chỉ là phân tách giao diện, không phải cơ chế bảo mật dữ liệu tuyệt đối. Không được tuyên bố dữ liệu đã được bảo vệ khỏi người biết đường dẫn file JSON hoặc URL tài nguyên công khai. Kiến trúc phải sẵn sàng bổ sung xác thực và phân quyền theo đơn vị sau này.
 
 ## VIII. TÍNH NĂNG BỔ SUNG
 
 Ưu tiên triển khai:
 
-1. Tìm kiếm bài viết trong phạm vi công ty đang truy cập.
+1. Tìm kiếm bài viết trong phạm vi đơn vị đang truy cập.
 2. Điều hướng bài viết trước/sau.
 3. Danh sách bài viết liên quan.
 4. In bài viết.
@@ -379,15 +378,14 @@ Thiết kế giao diện quản trị độc lập với giao diện khách hàn
 Menu quản trị:
 
 - Dashboard
-- Quản lý công ty
-- Quản lý menu
+- Quản lý đơn vị- Quản lý menu
 - Quản lý bài viết
 - Quản lý hình ảnh
 - Nhập/Xuất dữ liệu
 - Cài đặt
 
 Dashboard hiển thị:
-- Tổng số công ty.
+- Tổng số đơn vị.
 - Tổng số phân hệ.
 - Tổng số bài viết.
 - Số bài viết đã xuất bản.
@@ -399,7 +397,7 @@ Giao diện quản trị cần đơn giản, dễ sử dụng, phù hợp với 
 
 Tạo sẵn dữ liệu mẫu:
 
-Công ty Minh Đức:
+đơn vị Minh Đức:
 - Mục lục
 - Mua hàng
   - Tạo đơn hàng
@@ -418,7 +416,7 @@ Công ty Minh Đức:
   - Tạo hóa đơn
 - Khác
 
-Công ty Tân Liên Kiều:
+đơn vị Tân Liên Kiều:
 - Mục lục
 - Mua hàng
 - Bán hàng
@@ -440,13 +438,13 @@ Sau khi xây dựng phải kiểm tra:
 2. Không có lỗi TypeScript.
 3. Không có lỗi build Next.js.
 4. Kiểm tra responsive.
-5. Kiểm tra tạo công ty.
+5. Kiểm tra tạo đơn vị.
 6. Kiểm tra tạo menu.
 7. Kiểm tra tạo bài viết.
 8. Kiểm tra soạn thảo văn bản và chèn hình ảnh.
 9. Kiểm tra xuất/nhập JSON.
-10. Kiểm tra đường dẫn của từng công ty.
-11. Kiểm tra dữ liệu công ty này không xuất hiện trong giao diện công ty khác.
+10. Kiểm tra đường dẫn của từng đơn vị.
+11. Kiểm tra dữ liệu đơn vị này không xuất hiện trong giao diện đơn vị khác.
 12. Kiểm tra các liên kết và hình ảnh sau khi triển khai.
 
 ## XII. ĐỊNH HƯỚNG PHÁT TRIỂN SAU NÀY
@@ -456,16 +454,16 @@ Thiết kế kiến trúc có khả năng mở rộng:
 Giai đoạn 1:
 - Chưa đăng nhập.
 - Chưa phân quyền.
-- Quản lý nhiều công ty.
+- Quản lý nhiều đơn vị.
 - Dữ liệu JSON.
 - Lưu dữ liệu thông qua xuất/nhập và GitHub.
 
 Giai đoạn 2:
 - Đăng nhập quản trị.
 - Phân quyền quản trị viên.
-- Phân quyền theo nhóm công ty.
-- Người dùng Công ty Minh Đức chỉ được truy cập tài liệu Minh Đức.
-- Người dùng Công ty Tân Liên Kiều chỉ được truy cập tài liệu Tân Liên Kiều.
+- Phân quyền theo nhóm đơn vị.
+- Người dùng đơn vị Minh Đức chỉ được truy cập tài liệu Minh Đức.
+- Người dùng đơn vị Tân Liên Kiều chỉ được truy cập tài liệu Tân Liên Kiều.
 
 Giai đoạn 3:
 - Cơ sở dữ liệu tập trung.
@@ -485,7 +483,7 @@ Bước 2: Tạo cấu trúc thư mục và cài đặt thư viện.
 
 Bước 3: Xây dựng giao diện người dùng và menu điều hướng.
 
-Bước 4: Xây dựng chức năng quản lý công ty và menu.
+Bước 4: Xây dựng chức năng Quản lý đơn vị và menu.
 
 Bước 5: Xây dựng trình soạn thảo bài viết bằng Tiptap.
 
@@ -493,7 +491,7 @@ Bước 6: Xây dựng chức năng quản lý hình ảnh.
 
 Bước 7: Xây dựng cơ chế đọc, nhập và xuất dữ liệu JSON.
 
-Bước 8: Xây dựng hệ thống định tuyến và phân tách nội dung theo công ty.
+Bước 8: Xây dựng hệ thống định tuyến và phân tách nội dung theo đơn vị.
 
 Bước 9: Tạo dữ liệu demo.
 
@@ -503,7 +501,7 @@ Không dừng lại ở việc tạo giao diện tĩnh. Các nút, biểu mẫu 
 
 Nếu có vấn đề về kiến trúc hoặc công nghệ, hãy chủ động lựa chọn giải pháp phù hợp nhất nhưng phải đảm bảo các yêu cầu cốt lõi của dự án.
 
-**KẾT QUẢ CUỐI CÙNG: Một hệ thống HDSD đa khách hàng, có giao diện chuyên nghiệp, quản lý nội dung như một website tài liệu chuyên nghiệp, có thể triển khai trên GitHub và Vercel, dễ dàng bổ sung công ty và bài viết mà không cần sửa code.** 
+**KẾT QUẢ CUỐI CÙNG: Một hệ thống HDSD đa khách hàng, có giao diện chuyên nghiệp, quản lý nội dung như một website tài liệu chuyên nghiệp, có thể triển khai trên GitHub và Vercel, dễ dàng bổ sung đơn vị và bài viết mà không cần sửa code.** 
 
 + Thought: 314ms
 I'll analyze the current state of the project before creating a plan.
@@ -574,13 +572,13 @@ F:\pv-hdsd\
 - URL bài viết = /c/[company]/<groupSlugs...>/<articleSlug> (catch-all [...segments] để hỗ trợ menu lồng nhau). Ví dụ: /c/minh-duc/mua-hang/tao-don-hang.
 - Ảnh: content lưu đường dẫn cuối cùng /uploads/<company>/<article>/image-01.png. Admin hiển thị qua object URL từ blob trong IndexedDB; public resolve trực tiếp từ /public. Khi export ZIP, ghi blob đúng cấu trúc thư mục → content không phải sửa.
 4. Giao diện public (giống Microsoft Learn)
-- Sidebar 280px: logo + "HDSD", tên công ty, cây menu collapsible, ô tìm kiếm (client, trong phạm vi công ty), nút thu gọn.
+- Sidebar 280px: logo + "HDSD", tên đơn vị, cây menu collapsible, ô tìm kiếm (client, trong phạm vi đơn vị), nút thu gọn.
 - Nội dung: tiêu đề, breadcrumb, article HTML (render từ ProseMirror JSON bằng generateHTML server-side), TOC H2/H3 tự sinh (gắn id vào heading), ảnh/bảng/video, bài trước–sau, bài liên quan, ngày cập nhật, nút In / Chia sẻ / Về mục lục.
 - Bảng màu đúng spec (#FFFFFF/#1565C0/#333/#D6DCE5/#1976D2/#2E7D32), không animation, responsive mobile/tablet/desktop.
-- Trang chủ /: danh sách công ty (chỉ status published).
-- dynamicParams=false + validate article thuộc đúng company/menu → chặn truy cập chéo công ty; 404 đúng chỗ.
+- Trang chủ /: danh sách đơn vị (chỉ status published).
+- dynamicParams=false + validate article thuộc đúng company/menu → chặn truy cập chéo đơn vị; 404 đúng chỗ.
 5. Admin
-Sidebar riêng: Dashboard (đếm công ty/phân hệ/bài viết/published/draft) · Công ty · Menu (dnd-kit kéo thả) · Bài viết (list + editor + duplicate/preview/draft/publish/hidden) · Hình ảnh (kiểm tra ảnh đang dùng) · Nhập/Xuất · Cài đặt.
+Sidebar riêng: Dashboard (đếm đơn vị/phân hệ/bài viết/published/draft) · đơn vị · Menu (dnd-kit kéo thả) · Bài viết (list + editor + duplicate/preview/draft/publish/hidden) · Hình ảnh (kiểm tra ảnh đang dùng) · Nhập/Xuất · Cài đặt.
 Tiptap editor (toolbar kiểu Word): font family/size (extension tùy biến), bold/italic/underline/strike, màu chữ + highlight, căn lề, H1–H3; chèn ảnh (custom Image node: resize + align + caption), link, video (YouTube), bảng (thêm/xóa dòng-cột, merge), bullet/numbered list, blockquote, callout node, horizontal rule.
 Nhập/Xuất: JSON data-only (để chỉnh tiếp) và ZIP đầy đủ (/data + /public/uploads) bằng JSZip, kèm hướng dẫn commit/push. Import lại cả hai.
 6. Trình tự triển khai (map Bước 1–10)
@@ -589,12 +587,12 @@ Nhập/Xuất: JSON data-only (để chỉnh tiếp) và ZIP đầy đủ (/data
  3. Sidebar tree, mục lục, trang bài viết + render content + TOC + prev/next + search + print/share + 404.
  4. Tạo /data demo (Minh Đức đầy đủ, Tân Liên Kiều rút gọn) + ảnh placeholder + vài bài đủ nội dung (mục đích/điều kiện/các bước/kết quả), còn lại draft.
  5. Lớp workspace Dexie + DataRepository + seed từ demo.
- 6. Admin shell + Dashboard + CRUD Công ty + Menu (dnd).
+ 6. Admin shell + Dashboard + CRUD đơn vị + Menu (dnd).
  7. Trình soạn thảo Tiptap + custom Image/Callout/font extensions + upload ảnh vào workspace.
  8. Quản lý bài viết (list/editor/duplicate/preview/trạng thái) + quản lý hình ảnh (dò ảnh đang dùng).
  9. Import/Export JSON + ZIP, hướng dẫn cập nhật, viết README kiến trúc/mở rộng (GitHub API giai đoạn 2).
-10. Kiểm thử: tsc --noEmit, npm run lint, npm run build, chạy dev thử route công ty/bài viết/404/tách dữ liệu/responsive/editor/xuất-nhập.
-Ghi chú bảo mật: phase 1 tách dữ liệu theo URL chỉ là phân tách giao diện, không phải bảo vệ dữ liệu; kiến trúc sẵn sàng gắn auth/SSO theo công ty ở phase 2.
+10. Kiểm thử: tsc --noEmit, npm run lint, npm run build, chạy dev thử route đơn vị/bài viết/404/tách dữ liệu/responsive/editor/xuất-nhập.
+Ghi chú bảo mật: phase 1 tách dữ liệu theo URL chỉ là phân tách giao diện, không phải bảo vệ dữ liệu; kiến trúc sẵn sàng gắn auth/SSO theo đơn vị ở phase 2.
 Trước khi tôi bắt tay dựng, cần bạn chốt vài điểm kỹ thuật:
 # Questions
 Admin nên lưu dữ liệu thế nào ở giai đoạn 1 (Vercel không cho ghi file runtime)?

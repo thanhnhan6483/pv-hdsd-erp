@@ -55,12 +55,12 @@ export default function AdminDashboard() {
           </div>
         </div>
         <div className="rounded-lg border border-[#d6dce5] bg-white p-5">
-          <h2 className="text-base font-semibold text-[#1a1a1a]">Lưu trữ JSON cục bộ</h2>
+          <h2 className="text-base font-semibold text-[#1a1a1a]">Quy trình vận hành (Laravel API + MySQL)</h2>
           <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-[#444]">
-            <li>Mọi thay đổi đơn vị, menu và bài viết được lưu thành file JSON trong <code>data/local</code>.</li>
-            <li>Ảnh và file đính kèm được lưu trong <code>public/uploads</code> trên máy này.</li>
+            <li>Mọi thay đổi đơn vị, menu và bài viết được lưu trực tiếp vào cơ sở dữ liệu MySQL qua Laravel API.</li>
+            <li>Ảnh và file đính kèm được lưu tập trung tại Laravel Storage (<code>/uploads</code>) và tự động dọn rác khi xóa khỏi bài.</li>
             <li>Bài viết ở trạng thái <b>Đã xuất bản</b> hiển thị ngay lập tức trên trang tài liệu công khai <code>/c/&lt;slug&gt;</code>.</li>
-            <li>Vào <span className="font-medium">Nhập / Xuất dữ liệu</span> để sao lưu ZIP/JSON hoặc khôi phục dữ liệu mẫu.</li>
+            <li>Vào <span className="font-medium">Cài đặt / Nhập xuất</span> để cấu hình dung lượng tải file, quản lý tài khoản hoặc sao lưu ZIP/JSON.</li>
           </ol>
         </div>
       </div>

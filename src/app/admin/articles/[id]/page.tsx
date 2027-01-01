@@ -140,7 +140,7 @@ export default function ArticleEditorPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [maxUploadMb, setMaxUploadMb] = useState(20);
+  const [maxUploadMb, setMaxUploadMb] = useState(30);
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
 
@@ -736,7 +736,7 @@ export default function ArticleEditorPage() {
               <EditorToolbar editor={editor} onInsertImage={() => fileRef.current?.click()} />
               <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={onPickImage} />
               <div className="border-b border-[#eef2f6] bg-[#f8fbff] px-4 py-2 text-xs text-[#5f6b7a]">
-                Có thể dán ảnh từ clipboard (Ctrl+V) hoặc kéo thả ảnh vào editor. Ảnh được lưu trong kho cục bộ.
+                Có thể dán ảnh từ clipboard (Ctrl+V) hoặc kéo thả ảnh vào editor. Ảnh sẽ được tải thẳng lên Laravel Storage.
               </div>
               <div
                 className="min-h-[420px]"
@@ -793,7 +793,7 @@ export default function ArticleEditorPage() {
             </div>
             <div className="mt-3 space-y-2">
               {(article.images || []).length === 0 && (
-                <div className="text-xs text-[#7a8694]">Chưa có ảnh. Ảnh chèn vào bài sẽ được lưu trong <code>public/uploads/...</code>.</div>
+                <div className="text-xs text-[#7a8694]">Chưa có ảnh. Ảnh chèn vào bài sẽ được lưu tại Laravel Storage <code>/uploads/...</code>.</div>
               )}
               {(article.images || []).map((img) => (
                 <div key={img.path} className="flex items-center gap-2 rounded border border-[#eef2f6] p-2">

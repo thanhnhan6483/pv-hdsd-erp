@@ -56,7 +56,7 @@ export default function ImagesAdminPage() {
   const articleTitle = (id: string) => articles.find((a) => a.id === id)?.title || id || "-";
 
   const handleDelete = async (img: MediaItem) => {
-    if (!confirm(`Gỡ ảnh "${img.name}" khỏi dữ liệu cục bộ?`)) return;
+    if (!confirm(`Xóa ảnh "${img.name}" khỏi máy chủ?`)) return;
     try {
       await deleteMediaById(img.id);
       if (preview?.id === img.id) setPreview(null);
@@ -82,7 +82,7 @@ export default function ImagesAdminPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold text-[#1a1a1a]">Quản lý hình ảnh</h1>
-          <p className="mt-1 text-sm text-[#5f6b7a]">Ảnh được lưu trên máy này trong <code>public/uploads/...</code>. Bấm vào ảnh để xem lớn.</p>
+          <p className="mt-1 text-sm text-[#5f6b7a]">Ảnh được lưu tập trung tại Laravel Storage (<code>/uploads/...</code>). Bấm vào ảnh để xem lớn.</p>
         </div>
         <div className="flex flex-wrap items-end gap-3">
           <div className="flex items-center gap-1 rounded border border-[#d6dce5] bg-white p-1">

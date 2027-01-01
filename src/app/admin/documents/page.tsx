@@ -74,7 +74,7 @@ export default function DocumentsAdminPage() {
   const articleTitle = (id: string) => articles.find((a) => a.id === id)?.title || id || "-";
 
   const handleDelete = async (item: MediaItem) => {
-    if (!confirm(`Gỡ tài liệu "${item.name}" khỏi dữ liệu cục bộ?`)) return;
+    if (!confirm(`Xóa tài liệu "${item.name}" khỏi máy chủ?`)) return;
     try { await deleteMediaById(item.id); if (preview?.id === item.id) setPreview(null); await load(companyId); }
     catch (e: any) { alert(e?.message || "Xóa tài liệu thất bại."); }
   };
@@ -90,7 +90,7 @@ export default function DocumentsAdminPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold text-[#1a1a1a]">Quản lý tài liệu</h1>
-          <p className="mt-1 text-sm text-[#5f6b7a]">Tài liệu đính kèm được lưu trên máy này trong <code>public/uploads/...</code>. Bấm vào tài liệu để xem chi tiết.</p>
+          <p className="mt-1 text-sm text-[#5f6b7a]">Tài liệu đính kèm được lưu tập trung tại Laravel Storage (<code>/uploads/...</code>). Bấm vào tài liệu để xem chi tiết.</p>
         </div>
         <div className="flex flex-wrap items-end gap-3">
           <div className="flex items-center gap-1 rounded border border-[#d6dce5] bg-white p-1">

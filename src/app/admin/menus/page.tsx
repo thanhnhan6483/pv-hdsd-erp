@@ -268,7 +268,7 @@ export default function MenusAdminPage() {
           ) : (
             <div className="space-y-1">
               {sortNodes(menu.items).map((node) => (
-                <NodeRow key={node.id} node={node} parentId={null} depth={0}
+                <NodeRow key={node.id} node={node} parentId={null} parentPath="" depth={0}
                   articleById={articleById} companySlug={company?.slug || companyId}
                   onAddGroup={openAddGroup} onAddArticle={openAddArticle} onEdit={openEdit}
                   onDelete={removeNode} onMove={move} onToggleHidden={toggleHidden} />
@@ -317,8 +317,8 @@ export default function MenusAdminPage() {
   );
 }
 
-function NodeRow({ node, parentId, depth, articleById, companySlug, onAddGroup, onAddArticle, onEdit, onDelete, onMove, onToggleHidden }: {
-  node: MenuNode; parentId: string | null; depth: number;
+function NodeRow({ node, parentId, parentPath, depth, articleById, companySlug, onAddGroup, onAddArticle, onEdit, onDelete, onMove, onToggleHidden }: {
+  node: MenuNode; parentId: string | null; parentPath: string; depth: number;
   articleById: Map<string, Article>; companySlug: string;
   onAddGroup: (p: string|null)=>void; onAddArticle: (p: string|null)=>void; onEdit: (p:string|null,n:MenuNode)=>void;
   onDelete: (p:string|null,n:MenuNode)=>void; onMove:(p:string|null,id:string,dir:-1|1)=>void; onToggleHidden:(p:string|null,n:MenuNode)=>void;
@@ -354,7 +354,7 @@ function NodeRow({ node, parentId, depth, articleById, companySlug, onAddGroup, 
             </Link>
           )}
           {node.type === "article" && article?.status === "published" && (
-            <Link href={`/c/${companySlug}/${node.slug}`} target="_blank" className="rounded p-1.5 text-[#666] hover:bg-[#f0f4f8] hover:text-[#1565c0]" title="Xem trang public"><ExternalLink size={15} /></Link>
+            <Link href={`/c/${companySlug}${parentPath}/${node.slug}`} target="_blank" className="rounded p-1.5 text-[#666] hover:bg-[#f0f4f8] hover:text-[#1565c0]" title="Xem trang public"><ExternalLink size={15} /></Link>
           )}
           <button onClick={() => onMove(parentId, node.id, -1)} className="rounded p-1.5 text-[#666] hover:bg-[#f0f4f8]" title="Lên"><ChevronUp size={15} /></button>
           <button onClick={() => onMove(parentId, node.id, 1)} className="rounded p-1.5 text-[#666] hover:bg-[#f0f4f8]" title="Xuống"><ChevronDown size={15} /></button>
@@ -366,7 +366,7 @@ function NodeRow({ node, parentId, depth, articleById, companySlug, onAddGroup, 
       {isGroup && (node as GroupNode).children && (node as GroupNode).children!.length > 0 && (
         <div className="mt-1 space-y-1">
           {sortNodes((node as GroupNode).children || []).map((child) => (
-            <NodeRow key={child.id} node={child} parentId={node.id} depth={depth + 1}
+            <NodeRow key={child.id} node={child} parentId={node.id} parentPath={`${parentPath}/${node.slug}`} depth={depth + 1}
               articleById={articleById} companySlug={companySlug}
               onAddGroup={onAddGroup} onAddArticle={onAddArticle} onEdit={onEdit}
               onDelete={onDelete} onMove={onMove} onToggleHidden={onToggleHidden} />

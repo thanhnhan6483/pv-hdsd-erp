@@ -14,7 +14,7 @@ import {
 } from "@/lib/workspace/repo";
 
 const DEFAULT_SETTINGS: AppSettings = {
-  maxUploadMb: 20,
+  maxUploadMb: 30,
   autoPruneMedia: true,
   allowedAttachmentExt: "pdf,doc,docx,xls,xlsx,ppt,pptx,zip,rar,7z,txt,csv,rtf,jpg,jpeg,png,gif,webp",
 };
@@ -55,7 +55,7 @@ export default function SettingsPage() {
       const data = await fetchExportJson();
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
       downloadBlob(blob, `hdsd-data-${new Date().toISOString().slice(0, 10)}.json`);
-      setMsg("Đã xuất file JSON dữ liệu cục bộ.");
+      setMsg("Đã xuất file JSON dữ liệu từ máy chủ Laravel.");
     } catch (e: any) { setErr(e?.message || "Lỗi xuất JSON"); }
     finally { setBusy(""); }
   };
@@ -89,7 +89,7 @@ export default function SettingsPage() {
   };
 
   const reseed = async () => {
-    if (!confirm("Khôi phục dữ liệu mẫu? Các thay đổi JSON cục bộ sẽ bị xóa và trở về bản mẫu ban đầu.")) return;
+    if (!confirm("Khôi phục dữ liệu mẫu từ Seeder? Toàn bộ dữ liệu hiện tại trong MySQL sẽ được reset về bản mẫu ban đầu.")) return;
     setBusy("reseed"); setMsg(""); setErr("");
     try {
       const res = await reseedBackend();
@@ -170,7 +170,7 @@ export default function SettingsPage() {
               />
               <span>
                 <span className="font-medium text-[#333]">Tự động xóa ảnh/file không còn dùng khi lưu hoặc xóa bài viết</span>
-                <span className="mt-0.5 block text-xs text-[#7a8694]">Giúp tránh tồn đọng file rác trong <code>public/uploads</code>.</span>
+                <span className="mt-0.5 block text-xs text-[#7a8694]">Giúp tránh tồn đọng file rác trên Laravel Storage (<code>/uploads</code>).</span>
               </span>
             </label>
 
@@ -191,7 +191,7 @@ export default function SettingsPage() {
             <div className="mt-4 grid gap-5 lg:grid-cols-2">
               <div className="rounded-lg border border-[#eef2f6] bg-[#fafbfd] p-4">
                 <h4 className="text-sm font-semibold text-[#1a1a1a]">Xuất gói sao lưu (Backup)</h4>
-                <p className="mt-2 text-sm text-[#5f6b7a]">Tải toàn bộ dữ liệu đơn vị, menu, bài viết và ảnh/file đính kèm cục bộ.</p>
+                <p className="mt-2 text-sm text-[#5f6b7a]">Tải toàn bộ dữ liệu đơn vị, menu, bài viết và ảnh/file đính kèm từ máy chủ Laravel.</p>
                 <div className="mt-4 flex flex-wrap gap-3">
                   <button disabled={!!busy} onClick={exportZip} className="inline-flex items-center gap-2 rounded bg-[#1565c0] px-4 py-2 text-sm font-medium text-white hover:bg-[#1976d2] disabled:opacity-60">
                     <FileArchive size={16} /> {busy === "export-zip" ? "Đang xuất..." : "Xuất ZIP (data + ảnh)"}
@@ -204,7 +204,7 @@ export default function SettingsPage() {
 
               <div className="rounded-lg border border-[#eef2f6] bg-[#fafbfd] p-4">
                 <h4 className="text-sm font-semibold text-[#1a1a1a]">Nhập dữ liệu / Khôi phục dữ liệu mẫu</h4>
-                <p className="mt-2 text-sm text-[#5f6b7a]">Nhập từ file ZIP (có ảnh/file) hoặc JSON vào kho dữ liệu cục bộ.</p>
+                <p className="mt-2 text-sm text-[#5f6b7a]">Nhập từ file ZIP (có ảnh/file) hoặc JSON trực tiếp vào cơ sở dữ liệu MySQL.</p>
                 <div className="mt-4 flex flex-wrap gap-3">
                   <label className="inline-flex cursor-pointer items-center gap-2 rounded border border-[#1565c0] bg-white px-4 py-2 text-sm font-medium text-[#1565c0] hover:bg-[#f3f8fd]">
                     <Upload size={16} /> {busy === "import" ? "Đang nhập..." : "Chọn file ZIP / JSON để nhập"}
@@ -214,7 +214,7 @@ export default function SettingsPage() {
                     <RefreshCw size={15} /> {busy === "reseed" ? "Đang khôi phục..." : "Khôi phục dữ liệu mẫu"}
                   </button>
                 </div>
-                <p className="mt-3 text-xs text-[#7a8694]">Lưu ý: thao tác nhập sẽ thay thế dữ liệu JSON hiện tại.</p>
+                <p className="mt-3 text-xs text-[#7a8694]">Lưu ý: thao tác nhập sẽ thay thế toàn bộ dữ liệu hiện tại trong MySQL.</p>
               </div>
             </div>
           </div>
@@ -235,20 +235,19 @@ export default function SettingsPage() {
             <h3 className="text-base font-semibold text-[#1a1a1a]">Thông tin chung</h3>
             <dl className="mt-3 space-y-3 text-sm">
               <div><dt className="text-[#7a8694]">Tên hệ thống</dt><dd className="font-medium text-[#333]">HDSD - Hệ thống hướng dẫn sử dụng phần mềm</dd></div>
-              <div><dt className="text-[#7a8694]">Phiên bản</dt><dd className="font-medium text-[#333]">2.0.0 (JSON cục bộ)</dd></div>
+              <div><dt className="text-[#7a8694]">Phiên bản</dt><dd className="font-medium text-[#333]">2.1.0 (Laravel API + MySQL)</dd></div>
               <div><dt className="text-[#7a8694]">Frontend</dt><dd className="font-medium text-[#333]">Next.js (App Router) + TypeScript + Tailwind</dd></div>
-              <div><dt className="text-[#7a8694]">Lưu trữ dữ liệu</dt><dd className="font-medium text-[#333]">File JSON cục bộ + thư mục uploads</dd></div>
+              <div><dt className="text-[#7a8694]">Lưu trữ dữ liệu</dt><dd className="font-medium text-[#333]">Laravel 13 API + Sanctum + MySQL + Laravel Storage</dd></div>
             </dl>
           </div>
 
           <div className="rounded-lg border border-[#d6dce5] bg-white p-5">
-            <h3 className="flex items-center gap-2 text-base font-semibold text-[#1a1a1a]"><Database size={16} className="text-[#1565c0]" /> Môi trường lưu trữ &amp; đăng nhập</h3>
+            <h3 className="flex items-center gap-2 text-base font-semibold text-[#1a1a1a]"><Database size={16} className="text-[#1565c0]" /> Kết nối Backend &amp; Sao lưu</h3>
             <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm text-[#444]">
-              <li>Đơn vị, menu và bài viết được lưu trong <code>data/local</code>; dữ liệu mẫu gốc trong <code>data</code> không bị ghi đè.</li>
-              <li>Ảnh và file đính kèm mới được lưu trong <code>public/uploads</code>.</li>
-              <li>Đây là chỗ lưu tạm trên máy hiện tại, không dùng để đồng bộ giữa nhiều máy.</li>
-              <li>Tài khoản mặc định khi chạy môi trường development: <code>admin</code> / <code>admin123</code>. Có thể đổi bằng <code>LOCAL_ADMIN_USERNAME</code> và <code>LOCAL_ADMIN_PASSWORD</code>.</li>
-              <li>Dùng mục <strong>Nhập / Xuất dữ liệu</strong> ở phần Cấu hình để sao lưu hoặc khôi phục dữ liệu.</li>
+              <li>Mọi thay đổi đơn vị, menu, bài viết và cấu hình được lưu trực tiếp vào cơ sở dữ liệu MySQL qua Laravel API.</li>
+              <li>Ảnh và tài liệu đính kèm được lưu tập trung tại Laravel Storage (<code>storage/app/public/uploads</code>).</li>
+              <li>Tài khoản quản trị được xác thực bằng Laravel Sanctum Token và quản lý tại mục <strong>Tài khoản quản trị</strong>.</li>
+              <li>Dùng mục <strong>Nhập / Xuất dữ liệu</strong> ở phần Cấu hình để sao lưu ZIP/JSON hoặc khôi phục dữ liệu bất kỳ lúc nào.</li>
             </ul>
           </div>
         </div>

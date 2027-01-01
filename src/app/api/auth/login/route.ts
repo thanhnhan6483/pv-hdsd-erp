@@ -1,33 +1,44 @@
 import { NextRequest, NextResponse } from "next/server";
-import { AUTH_COOKIE, sessionCookieOptions } from "@/lib/auth";
-import { createLocalSession, getLocalCredentials, verifyLogin } from "@/lib/local-auth";
+import { AUTH_COOKIE, getLaravelApiUrl, sessionCookieOptions } from "@/lib/auth";
 
 export async function POST(req: NextRequest) {
+  let username = "";
+  let password = "";
   try {
     const body = await req.json();
-    const username = typeof body?.username === "string" ? body.username.trim() : "";
-    const password = typeof body?.password === "string" ? body.password : "";
+    username = String(body?.username || "").trim();
+    password = String(body?.password || "");
+  } catch {
+    username = "";
+    password = "";
+  }
 
-    // Phải có ít nhất tài khoản env được cấu hình
-    const credentials = getLocalCredentials();
-    if (!credentials) {
+  try {
+    const upstream = await fetch(`${getLaravelApiUrl()}/api/auth/login`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify({ username, password }),
+      cache: "no-store",
+    });
+
+    const json = await upstream.json().catch(() => ({}));
+    if (!upstream.ok || !json?.token) {
       return NextResponse.json(
-        { error: "Cần cấu hình LOCAL_ADMIN_USERNAME và LOCAL_ADMIN_PASSWORD để đăng nhập." },
-        { status: 503 },
+        { error: json?.error || json?.message || "Tên đăng nhập hoặc mật khẩu không đúng." },
+        { status: upstream.status === 422 ? 401 : upstream.status || 401 },
       );
     }
 
-    const ok = await verifyLogin(username, password);
-    if (!ok) {
-      return NextResponse.json({ error: "Tên đăng nhập hoặc mật khẩu không đúng." }, { status: 401 });
-    }
-
-    const token = await createLocalSession(username);
-    const res = NextResponse.json({ ok: true, user: { username } });
-    res.cookies.set(AUTH_COOKIE, token, sessionCookieOptions);
+    const res = NextResponse.json({ ok: true, user: json.user ?? null });
+    res.cookies.set(AUTH_COOKIE, String(json.token), sessionCookieOptions);
     return res;
-  } catch (error) {
-    console.error("[local auth] Login failed:", error);
-    return NextResponse.json({ error: "Không thể đăng nhập vào workspace cục bộ." }, { status: 500 });
+  } catch {
+    return NextResponse.json(
+      { error: "Không kết nối được máy chủ Laravel API. Hãy kiểm tra BE đã chạy chưa." },
+      { status: 502 },
+    );
   }
 }

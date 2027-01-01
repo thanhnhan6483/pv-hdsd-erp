@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { AUTH_COOKIE, isValidLocalTokenFormat } from "@/lib/auth";
+import { AUTH_COOKIE, isValidSanctumTokenFormat } from "@/lib/auth";
 
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
@@ -15,7 +15,7 @@ export async function proxy(req: NextRequest) {
   }
 
   const token = req.cookies.get(AUTH_COOKIE)?.value;
-  if (isValidLocalTokenFormat(token)) {
+  if (isValidSanctumTokenFormat(token)) {
     return NextResponse.next();
   }
 

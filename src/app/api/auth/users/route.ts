@@ -1,32 +1,59 @@
 import { NextRequest, NextResponse } from "next/server";
-import { AUTH_COOKIE } from "@/lib/auth";
-import { isLocalSession } from "@/lib/local-auth";
-import { getAllUsers, createUser } from "@/lib/user-store";
+import { AUTH_COOKIE, getLaravelApiUrl } from "@/lib/auth";
 
-async function checkAuth(req: NextRequest): Promise<boolean> {
-  const token = req.cookies.get(AUTH_COOKIE)?.value;
-  return isLocalSession(token);
-}
-
-// GET /api/auth/users — danh sách tài khoản (không có passwordHash)
+// GET /api/auth/users — danh sách tài khoản từ Laravel MySQL
 export async function GET(req: NextRequest) {
-  if (!(await checkAuth(req))) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const users = await getAllUsers();
-  return NextResponse.json(users);
+  const token = req.cookies.get(AUTH_COOKIE)?.value;
+  if (!token) return NextResponse.json({ error: "Chưa đăng nhập." }, { status: 401 });
+
+  try {
+    const upstream = await fetch(`${getLaravelApiUrl()}/api/admin/users`, {
+      headers: {
+        Accept: "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      cache: "no-store",
+    });
+    const json = await upstream.json().catch(() => ({}));
+    if (!upstream.ok) {
+      return NextResponse.json(
+        { error: json?.error || json?.message || "Không tải được danh sách tài khoản." },
+        { status: upstream.status },
+      );
+    }
+    return NextResponse.json(Array.isArray(json?.users) ? json.users : []);
+  } catch {
+    return NextResponse.json({ error: "Không kết nối được máy chủ Laravel API." }, { status: 502 });
+  }
 }
 
-// POST /api/auth/users — tạo tài khoản mới
+// POST /api/auth/users — tạo tài khoản mới trên Laravel MySQL
 export async function POST(req: NextRequest) {
-  if (!(await checkAuth(req))) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const token = req.cookies.get(AUTH_COOKIE)?.value;
+  if (!token) return NextResponse.json({ error: "Chưa đăng nhập." }, { status: 401 });
+
   const body = await req.json().catch(() => ({}));
-  const username = typeof body?.username === "string" ? body.username.trim() : "";
-  const password = typeof body?.password === "string" ? body.password : "";
-  if (!username) return NextResponse.json({ error: "Tên đăng nhập không được để trống." }, { status: 400 });
-  if (password.length < 6) return NextResponse.json({ error: "Mật khẩu tối thiểu 6 ký tự." }, { status: 400 });
+
   try {
-    const user = await createUser(username, password);
-    return NextResponse.json(user, { status: 201 });
-  } catch (e: any) {
-    return NextResponse.json({ error: e?.message || "Tạo tài khoản thất bại." }, { status: 409 });
+    const upstream = await fetch(`${getLaravelApiUrl()}/api/admin/users`, {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(body),
+      cache: "no-store",
+    });
+    const json = await upstream.json().catch(() => ({}));
+    if (!upstream.ok) {
+      return NextResponse.json(
+        { error: json?.error || json?.message || "Tạo tài khoản thất bại." },
+        { status: upstream.status },
+      );
+    }
+    return NextResponse.json(json?.user ?? json, { status: upstream.status });
+  } catch {
+    return NextResponse.json({ error: "Không kết nối được máy chủ Laravel API." }, { status: 502 });
   }
 }

@@ -17,13 +17,13 @@ export function useWorkspaceSeed() {
           return;
         }
         if (!res.ok) {
-          throw new Error("Không thể khởi tạo dữ liệu JSON cục bộ.");
+          throw new Error("Không kết nối được Laravel API");
         }
         if (!cancelled) setReady(true);
       } catch (e: any) {
         console.error(e);
         if (!cancelled) {
-          setError(e?.message || "Lỗi khởi tạo dữ liệu cục bộ.");
+          setError(e?.message || "Lỗi kết nối máy chủ Laravel");
           setReady(true);
         }
       }

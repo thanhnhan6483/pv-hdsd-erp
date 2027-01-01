@@ -133,9 +133,9 @@ export default function AccountsPage() {
       {msg && <div className="mt-4 rounded border border-[#cde7d0] bg-[#f3fbf4] px-4 py-3 text-sm text-[#2e7d32]">{msg}</div>}
       {err && <div className="mt-4 rounded border border-[#f2caca] bg-[#fff5f5] px-4 py-3 text-sm text-[#c62828]">{err}</div>}
 
-      {/* Ghi chú tài khoản env */}
+      {/* Ghi chú bảo mật */}
       <div className="mt-4 rounded border border-[#e8f1fb] bg-[#f3f8fd] px-4 py-3 text-sm text-[#3a5a8a]">
-        <strong>Tài khoản mặc định (env):</strong> Tài khoản <code>admin</code> từ biến môi trường <code>LOCAL_ADMIN_USERNAME</code> / <code>LOCAL_ADMIN_PASSWORD</code> luôn hoạt động và không xuất hiện trong danh sách này. Các tài khoản tạo tại đây sẽ đăng nhập được song song với tài khoản env.
+        <strong>Quản lý tập trung (MySQL):</strong> Các tài khoản quản trị được lưu bảo mật (hash bcrypt) trong cơ sở dữ liệu Backend Laravel. Bạn không thể tự xóa tài khoản đang đăng nhập hoặc xóa tài khoản quản trị cuối cùng.
       </div>
 
       <div className="mt-5 overflow-hidden rounded-lg border border-[#d6dce5] bg-white">
@@ -153,7 +153,7 @@ export default function AccountsPage() {
               <tr><td colSpan={4} className="px-4 py-8 text-center text-[#7a8694]">Đang tải...</td></tr>
             )}
             {!loading && users.length === 0 && (
-              <tr><td colSpan={4} className="px-4 py-8 text-center text-[#7a8694]">Chưa có tài khoản nào. Chỉ có tài khoản env đang hoạt động.</td></tr>
+              <tr><td colSpan={4} className="px-4 py-8 text-center text-[#7a8694]">Chưa có tài khoản nào.</td></tr>
             )}
             {users.map((u) => (
               <tr key={u.id} className="border-t border-[#eef2f6]">
